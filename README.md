@@ -13,7 +13,9 @@ Node 20+, no dependencies.
 
 ```bash
 npm install -g github:Vondera/Vondera-Dev-CLI
-vondera --help
+vondera --version
+vondera --help            # all commands
+vondera dev --help        # one command: options and examples
 ```
 
 To work on the CLI itself, clone the repo and run `npm link` in it.

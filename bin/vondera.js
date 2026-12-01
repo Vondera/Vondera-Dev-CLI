@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { CliError } from '../src/auth.js';
 import { login, logout, whoami } from '../src/commands.js';
@@ -7,69 +8,21 @@ import { clearDev, dev } from '../src/dev.js';
 import * as ext from '../src/ext.js';
 import * as info from '../src/info.js';
 import { init } from '../src/init.js';
+import { COMMAND_HELP, helpFor } from '../src/help.js';
 import { readProject } from '../src/project.js';
 import * as release from '../src/release.js';
 import * as sync from '../src/sync.js';
 import { trigger } from '../src/trigger.js';
 
-const HELP = `Vondera CLI: build, test and ship Vondera apps.
+const { version } = createRequire(import.meta.url)('../package.json');
 
-Usage: vondera <command> [options]
+let flags = {};
+let command;
+let sub;
+let arg;
 
-Account
-  login                     Sign in through the developer portal (browser)
-  logout                    Remove the saved session from this computer
-  whoami                    Show the signed-in developer
-
-Build
-  init <folder>             Create a plugin server from the starter template
-  dev                       Tunnel a Test Flight store's traffic to your local plugin
-  trigger <event|endpoint>  Send a signed test delivery (orders.created, install, ...)
-
-App settings (vondera.app.json)
-  app pull                  Save the app's settings to vondera.app.json
-  app diff                  Show local changes not on Vondera yet
-  app push                  Upload changed settings
-
-Storefront extensions
-  ext list                  Extensions on Vondera and their review status
-  ext pull                  Save every extension's source to extensions/
-  ext validate [name]       Validate and render a preview to .vondera/
-  ext push [name]           Create or update drafts from vondera.app.json
-  ext dev <name>            Re-validate and update the draft on every save
-  ext submit <name>         Submit an extension for review
-  ext retire <name>         Stop an extension rendering everywhere
-
-Release
-  release status            Publish checklist and review requests
-  release submit            Submit the first release, or an update, for review
-  release cancel <id>       Cancel a pending review request
-
-Insights
-  apps                      Your apps and their ids
-  stores                    Your Test Flight stores
-  stats                     Installs, revenue and churn
-  reviews                   Merchant reviews
-
-Options
-  --app <id>                App to act on (default: app_id in vondera.app.json)
-  --store <id>              Test Flight store (default: store_id, or your only store)
-  --port <n>                Local plugin port for dev (default: dev_port or 3000)
-  --tunnel-url <url>        Use your own https tunnel instead of cloudflared
-  --clear                   With dev: stop routing the store to a tunnel
-  --notes <text>            With release submit: notes for the reviewer
-  --from, --to <date>       With stats: date range (YYYY-MM-DD)
-  --page <n>                With reviews: page number
-  --list                    With trigger: list events and endpoints
-  --no-browser              With login: print the URL instead of opening it
-  --no-push                 With ext dev: validate only, keep the draft unchanged
-  -y, --yes                 Skip confirmation prompts
-  -h, --help                Show this help
-
-Environment
-  VONDERA_API_URL, VONDERA_PORTAL_URL, VONDERA_FIREBASE_API_KEY  point at staging or a local backend`;
-
-const { values: flags, positionals } = parseArgs({
+// Parsed inside main() so a mistyped option gets a clean message, not a stack trace.
+const parse = () => parseArgs({
   allowPositionals: true,
   options: {
     app: { type: 'string' },
@@ -86,14 +39,16 @@ const { values: flags, positionals } = parseArgs({
     'no-push': { type: 'boolean', default: false },
     yes: { type: 'boolean', short: 'y', default: false },
     help: { type: 'boolean', short: 'h', default: false },
+    version: { type: 'boolean', short: 'v', default: false },
   },
 });
 
 const config = loadConfig();
-const [command, sub, arg] = positionals;
 
 function unknown(what) {
-  throw new CliError(`Unknown command: ${what}\nRun \`vondera --help\` for the list.`);
+  const [name] = what.split(' ');
+  const hint = name in COMMAND_HELP ? `vondera ${name} --help` : 'vondera --help';
+  throw new CliError(`Unknown command: ${what.trim()}\nRun \`${hint}\` for the list.`);
 }
 
 async function runDev() {
@@ -120,7 +75,18 @@ async function runDev() {
 }
 
 async function main() {
-  if (flags.help || !command) return console.log(HELP);
+  let parsed;
+  try {
+    parsed = parse();
+  } catch (error) {
+    // Node's message runs on about '--' positionals; the first sentence is the useful part.
+    throw new CliError(`${error.message.split('. ')[0]}.\nRun \`vondera --help\` for the options.`);
+  }
+  flags = parsed.values;
+  [command, sub, arg] = parsed.positionals;
+  if (flags.version) return console.log(version);
+  if (command === 'help') return console.log(helpFor(sub));
+  if (flags.help || !command) return console.log(helpFor(command));
   switch (command) {
     case 'login': return login(config, { browser: !flags['no-browser'] });
     case 'logout': return logout(config);
