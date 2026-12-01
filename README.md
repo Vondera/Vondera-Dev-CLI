@@ -2,7 +2,7 @@
 
 Build, test and ship [Vondera](https://vondera.app) apps from your terminal.
 
-- **Start fast:** `vondera init` creates a working plugin server with signed webhooks and token checks already wired.
+- **Start fast:** `vondera init` creates a working plugin server with signed webhooks and token checks already wired, for an app you already have or a brand-new one.
 - **Test locally against a real store:** `vondera dev` sends a Test Flight store's installs, webhooks and fulfillment requests to the plugin on your machine. No deploys between changes.
 - **Keep your app in git:** settings and storefront extensions live in `vondera.app.json`, and `vondera app push` shows a diff before uploading.
 - **Ship from the terminal or CI:** run the publish checklist, submit for review and watch requests.
@@ -23,14 +23,26 @@ To work on the CLI itself, clone the repo and run `npm link` in it.
 ## Quick start
 
 ```bash
-vondera login                          # approve this computer in the developer portal
-vondera apps                           # find your app id
-vondera init my-plugin --app <app-id>  # starter plugin, linked to your app
+vondera login              # approve this computer in the developer portal
+vondera init my-plugin     # pick one of your apps, or create a new one
 cd my-plugin
 npm install
-cp .env.example .env                   # client id + secret from the portal (Credentials)
-npm run dev                            # plugin on http://localhost:3000
+cp .env.example .env       # add the client secret from the portal (Credentials)
+npm run dev                # plugin on http://localhost:3000
 ```
+
+`init` asks which app the plugin is for:
+
+```
+Which app is this plugin for?
+   1) Create a new app
+   2) Order Sync  (PENDING, app_123)
+   3) Stock Alerts  (PUBLISHED, app_456)
+   4) Don't link an app yet
+```
+
+Choosing **Create a new app** asks for a name, a category and an icon (Enter
+uses a placeholder). In scripts, pass `--app <id>` or `--create --name … --category …`.
 
 In a second terminal:
 
@@ -62,11 +74,22 @@ Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 | `vondera whoami` | Shows the developer account and API the CLI uses. |
 | `vondera logout` | Removes the saved session from this computer. |
 
+### Apps
+
+| Command | What it does |
+|---|---|
+| `vondera apps` / `vondera app list` | Your apps with ids, status and version. |
+| `vondera app create` | Creates an app. Asks for the name, category and icon, or takes `--name`, `--category` and `--icon <file>` (png/jpg/webp under 2 MB; default is a placeholder). |
+| `vondera app info` | Status, slug, client id, pricing, installs, scopes and endpoints of one app. |
+
+Deleting or transferring an app, and revealing its client secret, stay in the
+developer portal.
+
 ### Build and test
 
 | Command | What it does |
 |---|---|
-| `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)). Add `--app <id>` to link it. |
+| `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)) for an existing app (`--app <id>`), a new one (`--create`), or one you pick in the terminal. A linked folder gets the app's settings, its client id in `.env.example`, and your Test Flight store if you have one. |
 | `vondera dev` | Starts a Cloudflare tunnel to your local plugin and routes your Test Flight store to it until you stop. |
 | `vondera dev --clear` | Points the store back at your app's endpoints, if `dev` was killed before it could clean up. |
 | `vondera trigger <name>` | Sends a signed test delivery: an event (`orders.created`, `products.updated`, …) or a lifecycle endpoint (`install`, `uninstall`, `form_update`, `fulfill`). `--list` shows them all. |
@@ -113,7 +136,6 @@ On a published app, pushed changes stay pending until you submit an update for r
 
 | Command | What it does |
 |---|---|
-| `vondera apps` | Your apps with ids, status and version. |
 | `vondera stores` | Your Test Flight stores. |
 | `vondera stats` | Installs, churn, revenue and conversion for one app (`--app`, or the linked folder) or all apps. `--from`/`--to` take `YYYY-MM-DD`. |
 | `vondera reviews` | Merchant reviews, 10 per page (`--page <n>`). |
@@ -205,5 +227,7 @@ npm link    # use your checkout as `vondera`
 | `src/auth.js`, `src/api.js` | Login callback, Firebase session, developer API client |
 | `src/dev.js`, `src/proxy.js`, `src/tunnel.js` | `vondera dev` |
 | `src/sync.js` | `app pull / diff / push` |
+| `src/apps.js`, `src/init.js` | `app create / info`, and `init` with the app picker |
 | `src/ext.js`, `src/release.js`, `src/trigger.js`, `src/info.js` | The other commands |
+| `src/help.js` | `--help` text for every command |
 | `templates/plugin/` | What `vondera init` copies |

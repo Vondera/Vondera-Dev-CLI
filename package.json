@@ -10,7 +10,9 @@
     "bin",
     "src",
     "templates",
-    "README.md"
+    "assets",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20"

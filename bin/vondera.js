@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
+import * as apps from '../src/apps.js';
 import { CliError } from '../src/auth.js';
 import { login, logout, whoami } from '../src/commands.js';
 import { loadConfig } from '../src/config.js';
@@ -30,6 +31,10 @@ const parse = () => parseArgs({
     port: { type: 'string' },
     'tunnel-url': { type: 'string' },
     clear: { type: 'boolean', default: false },
+    create: { type: 'boolean', default: false },
+    name: { type: 'string' },
+    category: { type: 'string' },
+    icon: { type: 'string' },
     notes: { type: 'string' },
     from: { type: 'string' },
     to: { type: 'string' },
@@ -91,7 +96,7 @@ async function main() {
     case 'login': return login(config, { browser: !flags['no-browser'] });
     case 'logout': return logout(config);
     case 'whoami': return whoami(config);
-    case 'init': return init(sub, flags);
+    case 'init': return init(config, sub, flags);
     case 'dev': return runDev();
     case 'trigger': return trigger(config, flags, sub);
     case 'apps': return info.apps(config, flags);
@@ -99,6 +104,9 @@ async function main() {
     case 'stats': return info.stats(config, flags);
     case 'reviews': return info.reviews(config, flags);
     case 'app':
+      if (sub === 'list') return info.apps(config, flags);
+      if (sub === 'create') return apps.create(config, flags);
+      if (sub === 'info') return apps.info(config, flags);
       if (sub === 'pull') return sync.pull(config, flags);
       if (sub === 'diff') return sync.diff(config, flags);
       if (sub === 'push') return sync.push(config, flags);

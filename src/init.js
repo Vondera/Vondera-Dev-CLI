@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { api as defaultApi } from './api.js';
+import { createApp, fetchApp, pickOrCreateApp } from './apps.js';
 import { CliError } from './auth.js';
-import { PROJECT_FILE } from './project.js';
+import { PROJECT_FILE, terminalPrompt } from './project.js';
+import { fetchRemoteSettings } from './sync.js';
 
 const TEMPLATE_DIR = fileURLToPath(new URL('../templates/plugin/', import.meta.url));
 // npm strips dotfiles like .gitignore from published packages, so the template keeps them undotted.
@@ -22,31 +25,80 @@ function copyTemplate(from, to, vars) {
   }
 }
 
-/** `vondera init <dir>`: a working plugin server, linked to an app when --app is given. */
-export function init(dir, flags = {}, { log = console.log, cwd = process.cwd() } = {}) {
-  if (!dir) throw new CliError('Usage: vondera init <folder> [--app <id>]');
+/**
+ * Which app the new plugin belongs to:
+ *   --app <id>   an existing app (checked against your account)
+ *   --create     a new app (--name, --category, --icon)
+ *   neither      pick or create in a terminal; unlinked when not interactive
+ */
+async function resolveApp(config, flags, { api, prompt, log, cwd, defaultName }) {
+  if (flags.app && flags.create) throw new CliError('Use either --app <id> or --create, not both.');
+  if (flags.app) return { app: await fetchApp(config, flags.app, api), created: false };
+  if (flags.create) {
+    const app = await createApp(
+      config,
+      { name: flags.name || defaultName, category: flags.category, icon: flags.icon },
+      { api, prompt, cwd, log },
+    );
+    return { app, created: true };
+  }
+  if (!prompt.interactive()) return null;
+  return pickOrCreateApp(config, { api, prompt, cwd, log, defaultName });
+}
+
+/** Only one Test Flight store → use it; several → leave it for `--store`. */
+async function defaultStore(config, flags, api) {
+  if (flags.store) return flags.store;
+  const stores = (await api(config, '/test-flight/stores'))?.stores || [];
+  return stores.length === 1 ? stores[0].store_id : undefined;
+}
+
+/** `vondera init <folder>`: a working plugin server, linked to a new or existing app. */
+export async function init(config, dir, flags = {}, {
+  log = console.log,
+  cwd = process.cwd(),
+  api = defaultApi,
+  prompt = terminalPrompt,
+} = {}) {
+  if (!dir) throw new CliError('Usage: vondera init <folder> [--app <id> | --create]');
   const target = path.resolve(cwd, dir);
   if (fs.existsSync(target) && fs.readdirSync(target).length > 0) {
     throw new CliError(`${target} already exists and is not empty.`);
   }
-  fs.mkdirSync(target, { recursive: true });
+  const folderName = path.basename(target);
+  const linked = await resolveApp(config, flags, { api, prompt, log, cwd, defaultName: folderName });
+  const app = linked?.app;
 
-  const name = path.basename(target);
+  const project = { dev_port: 3000 };
+  if (app) {
+    project.app_id = app.id;
+    const storeId = await defaultStore(config, flags, api);
+    if (storeId) project.store_id = storeId;
+    project.settings = await fetchRemoteSettings(config, app.id, api);
+  } else if (flags.store) {
+    project.store_id = flags.store;
+  }
+
+  fs.mkdirSync(target, { recursive: true });
   copyTemplate(TEMPLATE_DIR, target, {
-    NAME: name,
-    PACKAGE_NAME: name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'vondera-app',
-    APP_ID: flags.app || '',
+    NAME: app?.name || folderName,
+    PACKAGE_NAME: folderName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'vondera-app',
+    APP_ID: app?.id || '',
+    CLIENT_ID: app?.client_id || '',
   });
-  const project = { dev_port: 3000, ...(flags.app ? { app_id: flags.app } : {}), ...(flags.store ? { store_id: flags.store } : {}) };
   fs.writeFileSync(path.join(target, PROJECT_FILE), `${JSON.stringify(project, null, 2)}\n`);
 
-  log(`Created ${target}\n`);
+  log(`\nCreated ${target}${app ? ` for "${app.name}" (${app.id})` : ''}\n`);
   log('Next:');
   log(`  cd ${path.relative(cwd, target) || '.'}`);
   log('  npm install');
-  log('  cp .env.example .env      # add your client id and secret from the portal');
-  if (!flags.app) log('  vondera app pull --app <id>   # link the folder to your app (`vondera apps` lists ids)');
+  log('  cp .env.example .env      # add the client secret from the portal (your app → Credentials)');
+  if (!app) log('  vondera app pull --app <id>   # link the folder to an app (`vondera apps` lists them)');
+  if (linked?.created || (app && !app.install_endpoint)) {
+    log('  # set settings.endpoints in vondera.app.json to https://<your-domain>/install, /uninstall');
+    log('  # and webhooks to /webhooks/vondera, then: vondera app push');
+  }
   log('  npm run dev               # then, in another terminal:');
   log('  vondera dev');
-  return target;
+  return { target, app: app || null, created: Boolean(linked?.created) };
 }

@@ -47,6 +47,31 @@ export function table(rows, columns) {
   return [line(columns), ...rows.map((r) => line(columns.map((c) => r[c])))].join('\n');
 }
 
+/**
+ * Terminal prompts. Commands take a `prompt` object so tests can script answers.
+ * ask → the typed answer (or `fallback` on Enter); choose → index of the picked option.
+ */
+export const terminalPrompt = {
+  interactive: () => Boolean(process.stdin.isTTY),
+  async ask(question, fallback = '') {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      const answer = (await rl.question(fallback ? `${question} (${fallback}) ` : `${question} `)).trim();
+      return answer || fallback;
+    } finally {
+      rl.close();
+    }
+  },
+  async choose(question, options) {
+    const lines = options.map((option, i) => `  ${String(i + 1).padStart(2)}) ${option}`).join('\n');
+    for (;;) {
+      const answer = Number(await this.ask(`${question}\n${lines}\nNumber:`));
+      if (Number.isInteger(answer) && answer >= 1 && answer <= options.length) return answer - 1;
+      console.log(`Type a number from 1 to ${options.length}.`);
+    }
+  },
+};
+
 export async function confirm(question, { yes = false } = {}) {
   if (yes) return true;
   if (!process.stdin.isTTY) {

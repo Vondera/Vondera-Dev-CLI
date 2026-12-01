@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
+import * as apps from '../src/apps.js';
 import * as ext from '../src/ext.js';
 import { init } from '../src/init.js';
 import * as release from '../src/release.js';
@@ -187,20 +188,157 @@ describe('vondera trigger', () => {
   });
 });
 
+/** Scripted answers for prompts: choose → next index, ask → next text. */
+function scriptedPrompt({ choices = [], answers = [] } = {}) {
+  const asked = [];
+  return {
+    asked,
+    interactive: () => true,
+    async choose(question, options) {
+      asked.push({ question, options });
+      return choices.shift();
+    },
+    async ask(question, fallback = '') {
+      asked.push({ question });
+      const answer = answers.shift();
+      return answer === undefined || answer === '' ? fallback : answer;
+    },
+  };
+}
+const noPrompt = { interactive: () => false };
+
+const CATEGORIES = [{ key: 'automation', name: 'Automation' }, { key: 'analytics', name: 'Analytics' }];
+const APP = { id: 'a1', name: 'Order Sync', status: 'PENDING', client_id: 'cid-123', install_endpoint: '' };
+
+function initApi(extra = {}) {
+  const newAppSettings = Object.fromEntries(Object.entries(REMOTE).map(([k, v]) => [k.replace('/apps/a1/', '/apps/new-1/'), v]));
+  return fakeApi({
+    ...REMOTE,
+    ...newAppSettings,
+    '/apps': [APP, { id: 'a2', name: 'Other', status: 'PUBLISHED' }],
+    '/apps/a1': APP,
+    '/apps/categories': CATEGORIES,
+    '/test-flight/stores': { stores: [{ store_id: 's1', store_name: 'Test store' }] },
+    'POST /apps': (body) => ({ ...APP, id: 'new-1', name: body.name }),
+    ...extra,
+  });
+}
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
 describe('vondera init', () => {
-  it('creates a linked plugin with dotfiles restored', () => {
-    const target = init('my-plugin', { app: 'a1' }, { cwd: dir, log: quiet });
+  it('links an existing app with its client id, settings and only store', async () => {
+    const { api } = initApi();
+    const { target, app, created } = await init(config, 'my-plugin', { app: 'a1' }, { cwd: dir, log: quiet, api, prompt: noPrompt });
+    assert.equal(app.id, 'a1');
+    assert.equal(created, false);
     for (const f of ['.gitignore', '.env.example', 'package.json', 'README.md', 'src/server.js', 'src/installs.js', 'vondera.app.json']) {
       assert.ok(fs.existsSync(path.join(target, f)), f);
     }
-    assert.match(fs.readFileSync(path.join(target, '.env.example'), 'utf8'), /VONDERA_APP_ID=a1/);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8')).name, 'my-plugin');
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(target, 'vondera.app.json'), 'utf8')), { dev_port: 3000, app_id: 'a1' });
+    const env = fs.readFileSync(path.join(target, '.env.example'), 'utf8');
+    assert.match(env, /VONDERA_APP_ID=a1/);
+    assert.match(env, /VONDERA_CLIENT_ID=cid-123/);
+    assert.equal(readJson(path.join(target, 'package.json')).name, 'my-plugin');
+    const project = readJson(path.join(target, 'vondera.app.json'));
+    assert.equal(project.app_id, 'a1');
+    assert.equal(project.store_id, 's1');
+    assert.equal(project.settings.general.name, 'Demo');
   });
 
-  it('refuses a non-empty folder', () => {
+  it('stops before writing anything when --app is not yours', async () => {
+    const api = async () => { throw Object.assign(new Error('forbidden'), { status: 403 }); };
+    await assert.rejects(
+      init(config, 'nope', { app: 'x' }, { cwd: dir, log: quiet, api, prompt: noPrompt }),
+      /belongs to another developer/,
+    );
+    assert.equal(fs.existsSync(path.join(dir, 'nope')), false);
+  });
+
+  it('--create makes a new app named after the folder with a placeholder icon', async () => {
+    const { api, calls } = initApi();
+    const { app, created } = await init(config, 'order-sync', { create: true, category: 'Automation' }, { cwd: dir, log: quiet, api, prompt: noPrompt });
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/apps');
+    assert.equal(post.body.name, 'order-sync');
+    assert.equal(post.body.category, 'automation');
+    assert.match(post.body.icon, /^data:image\/png;base64,iVBOR/);
+    assert.equal(app.id, 'new-1');
+    assert.equal(created, true);
+  });
+
+  it('--create without a category in a script lists the valid keys', async () => {
+    const { api } = initApi();
+    await assert.rejects(
+      init(config, 'x', { create: true }, { cwd: dir, log: quiet, api, prompt: noPrompt }),
+      /--category <key>: automation, analytics/,
+    );
+  });
+
+  it('asks in a terminal: create a new app', async () => {
+    const { api, calls } = initApi();
+    const prompt = scriptedPrompt({ choices: [0, 1], answers: ['Stock Alerts', ''] });
+    const { app, created } = await init(config, 'alerts', {}, { cwd: dir, log: quiet, api, prompt });
+    assert.equal(created, true);
+    assert.equal(app.name, 'Stock Alerts');
+    assert.deepEqual(prompt.asked[0].options, [
+      'Create a new app',
+      'Order Sync  (PENDING, a1)',
+      'Other  (PUBLISHED, a2)',
+      "Don't link an app yet",
+    ]);
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/apps');
+    assert.equal(post.body.category, 'analytics');
+  });
+
+  it('asks in a terminal: pick an existing app', async () => {
+    const { api, calls } = initApi();
+    const { app, created } = await init(config, 'p', {}, { cwd: dir, log: quiet, api, prompt: scriptedPrompt({ choices: [1] }) });
+    assert.equal(app.id, 'a1');
+    assert.equal(created, false);
+    assert.equal(calls.some((c) => c.method === 'POST'), false);
+  });
+
+  it('asks in a terminal: skip linking', async () => {
+    const { api } = initApi();
+    const { target, app } = await init(config, 'p', {}, { cwd: dir, log: quiet, api, prompt: scriptedPrompt({ choices: [3] }) });
+    assert.equal(app, null);
+    assert.deepEqual(readJson(path.join(target, 'vondera.app.json')), { dev_port: 3000 });
+  });
+
+  it('works offline in a script with no app flags', async () => {
+    const api = async () => assert.fail('no API calls expected');
+    const { target } = await init(config, 'offline', {}, { cwd: dir, log: quiet, api, prompt: noPrompt });
+    assert.deepEqual(readJson(path.join(target, 'vondera.app.json')), { dev_port: 3000 });
+    assert.match(fs.readFileSync(path.join(target, '.env.example'), 'utf8'), /VONDERA_CLIENT_ID=\n/);
+  });
+
+  it('refuses a non-empty folder before asking anything', async () => {
     fs.mkdirSync(path.join(dir, 'taken'));
     fs.writeFileSync(path.join(dir, 'taken/file'), 'x');
-    assert.throws(() => init('taken', {}, { cwd: dir, log: quiet }), /not empty/);
+    await assert.rejects(init(config, 'taken', {}, { cwd: dir, log: quiet, prompt: scriptedPrompt() }), /not empty/);
+  });
+});
+
+describe('vondera app create / info', () => {
+  it('creates with a custom icon file', async () => {
+    fs.writeFileSync(path.join(dir, 'icon.webp'), Buffer.from([7, 7]));
+    const { api, calls } = initApi();
+    await apps.create(config, { name: 'Order Sync', category: 'automation', icon: 'icon.webp' }, { api, cwd: dir, log: quiet, prompt: noPrompt });
+    assert.equal(calls.at(-1).body.icon, 'data:image/webp;base64,Bwc=');
+  });
+
+  it('rejects icons that are not images or too large', () => {
+    fs.writeFileSync(path.join(dir, 'icon.gif'), 'x');
+    assert.throws(() => apps.iconDataUri('icon.gif', dir), /png, .jpg or .webp/);
+    fs.writeFileSync(path.join(dir, 'big.png'), Buffer.alloc(2 * 1024 * 1024 + 1));
+    assert.throws(() => apps.iconDataUri('big.png', dir), /smaller than 2 MB/);
+  });
+
+  it('info shows the linked app', async () => {
+    writeProject({ app_id: 'a1' });
+    const { api } = initApi();
+    const lines = [];
+    await apps.info(config, {}, { api, cwd: dir, log: (l) => lines.push(l) });
+    assert.match(lines[0], /^Order Sync {2}v.* {2}PENDING/);
+    assert.match(lines[1], /client id\s+cid-123/);
+    assert.match(lines[1], /install endpoint\s+\(not set\)/);
   });
 });

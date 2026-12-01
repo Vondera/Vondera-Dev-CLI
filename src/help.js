@@ -8,8 +8,13 @@ Account
   logout                    Remove the saved session from this computer
   whoami                    Show the signed-in developer
 
+Apps
+  apps                      Your apps and their ids (also: app list)
+  app create                Create a new app
+  app info                  Status, ids, endpoints and scopes of one app
+
 Build
-  init <folder>             Create a plugin server from the starter template
+  init <folder>             Create a plugin for an existing or a new app
   dev                       Tunnel a Test Flight store's traffic to your local plugin
   trigger <event|endpoint>  Send a signed test delivery (orders.created, install, ...)
 
@@ -33,7 +38,6 @@ Release
   release cancel <id>       Cancel a pending review request
 
 Insights
-  apps                      Your apps and their ids
   stores                    Your Test Flight stores
   stats                     Installs, revenue and churn
   reviews                   Merchant reviews
@@ -71,18 +75,28 @@ Removes the saved session from this computer. To end every session, use
 
 Shows the developer account and API the CLI is signed in to.`,
 
-  init: `Usage: vondera init <folder> [--app <id>] [--store <id>]
+  init: `Usage: vondera init <folder> [--app <id> | --create] [options]
 
 Creates a plugin server (Express + vondera-app-developer) with install,
-uninstall and signed-webhook routes, plus a vondera.app.json linking it.
+uninstall and signed-webhook routes, linked to an app:
+
+  --app <id>          Use an app you already have (checked against your account)
+  --create            Create a new app (--name, --category, --icon)
+  (neither)           Pick an app or create one; in scripts, nothing is linked
+
+A linked folder gets the app's settings in vondera.app.json, its client id in
+.env.example, and your Test Flight store if you have exactly one.
 
 Options
-  --app <id>          Link the folder to this app
-  --store <id>        Default Test Flight store for dev and trigger
+  --name <text>       New app's name (default: the folder name)
+  --category <key>    New app's category (asked for in a terminal)
+  --icon <file>       New app's icon, png/jpg/webp under 2 MB (default: placeholder)
+  --store <id>        Test Flight store for dev and trigger
 
-Example
+Examples
+  vondera init my-plugin
   vondera init my-plugin --app abc123
-  cd my-plugin && npm install && npm run dev`,
+  vondera init order-sync --create --category automation --icon ./icon.png`,
 
   dev: `Usage: vondera dev [--app <id>] [--store <id>] [--port <n>] [--tunnel-url <url>]
        vondera dev --clear
@@ -122,25 +136,34 @@ Examples
   vondera trigger orders.created
   vondera trigger install --store abc123`,
 
-  app: `Usage: vondera app <pull|diff|push> [--app <id>] [-y]
+  app: `Usage: vondera app <command> [options]
 
-Keeps your app's settings (general, listing, endpoints, scopes, webhooks,
-setup form, pricing) in vondera.app.json.
+Manage apps:
+  list                Your apps with ids and status (same as \`vondera apps\`)
+  create              Create an app (asks for anything missing)
+  info                Status, slug, client id, scopes and endpoints of one app
 
+Keep settings (general, listing, endpoints, scopes, webhooks, setup form,
+pricing) in vondera.app.json:
   pull                Save the settings from Vondera into vondera.app.json
   diff                List the fields you changed locally
   push                Show the changes, confirm, upload only changed sections
 
 Listing images may be https URLs or local files; local files are uploaded.
 On a published app, pushed changes stay pending until \`vondera release submit\`.
+Deleting or transferring an app stays in the developer portal.
 
 Options
 ${APP_OPTION}
-  -y, --yes           Push without asking (for CI)
+  --name <text>       With create: the app's name
+  --category <key>    With create: its category
+  --icon <file>       With create: png/jpg/webp under 2 MB (default: placeholder)
+  -y, --yes           With push: do not ask (for CI)
 
 Examples
+  vondera app create --name "Order Sync" --category automation
+  vondera app info --app abc123
   vondera app pull --app abc123
-  vondera app diff
   vondera app push -y`,
 
   ext: `Usage: vondera ext <command> [name] [options]
@@ -182,7 +205,8 @@ Examples
 
   apps: `Usage: vondera apps
 
-Lists your apps with their ids, status, version and category.`,
+Lists your apps with their ids, status, version and category.
+Create one with \`vondera app create\`; inspect one with \`vondera app info\`.`,
 
   stores: `Usage: vondera stores
 
