@@ -42,6 +42,7 @@ const parse = () => parseArgs({
     list: { type: 'boolean', default: false },
     'no-browser': { type: 'boolean', default: false },
     'no-push': { type: 'boolean', default: false },
+    push: { type: 'boolean', default: false },
     yes: { type: 'boolean', short: 'y', default: false },
     help: { type: 'boolean', short: 'h', default: false },
     version: { type: 'boolean', short: 'v', default: false },
@@ -127,6 +128,8 @@ async function main() {
     }
     case 'release':
       if (sub === 'status') return release.status(config, flags);
+      if (sub === 'publish') return release.publish(config, flags);
+      if (sub === 'update') return release.update(config, flags);
       if (sub === 'submit') return release.submit(config, flags);
       if (sub === 'cancel' && arg) return release.cancel(config, flags, arg);
       return unknown(`release ${sub ?? ''}`);

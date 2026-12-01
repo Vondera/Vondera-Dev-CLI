@@ -33,9 +33,11 @@ Storefront extensions
   ext retire <name>         Stop an extension rendering everywhere
 
 Release
-  release status            Publish checklist and review requests
-  release submit            Submit the first release, or an update, for review
-  release cancel <id>       Cancel a pending review request
+  release status            Checklist, unsubmitted changes and review requests
+  release publish           Submit the first release for review
+  release update            Submit a live app's changes as the next version
+  release submit            Publish or update, whichever the app needs
+  release cancel <id>       Withdraw a waiting review request
 
 Insights
   stores                    Your Test Flight stores
@@ -188,20 +190,31 @@ Examples
   vondera ext dev "Size chart"
   vondera ext submit "Size chart"`,
 
-  release: `Usage: vondera release <status|submit|cancel <request-id>> [options]
+  release: `Usage: vondera release <command> [options]
 
-  status              Publish checklist, pending changes and review requests
-  submit              Submit the first release, or an update of a live app
-  cancel <id>         Withdraw a pending review request
+  status              Checklist, unsubmitted changes and recent review requests
+  publish             First release: checks the checklist, then sends the app to review
+  update              Live app: sends the changes waiting since the last release
+                      for review as the next patch version (1.0.1 → 1.0.2)
+  submit              Runs publish or update, whichever the app needs
+  cancel <id>         Withdraw a review request that is still waiting
+
+Before submitting, the CLI shows what goes to review and stops early when the
+checklist is incomplete, nothing changed, or another request is still waiting.
+The live version keeps running until an update is approved.
 
 Options
 ${APP_OPTION}
-  --notes <text>      With submit: notes for the reviewer (updates only)
-  -y, --yes           With submit: do not ask
+  --push              Upload vondera.app.json first (same as \`vondera app push\`)
+  --notes <text>      With update: what changed, for the reviewer
+  -y, --yes           Do not ask (for CI)
 
 Examples
   vondera release status
-  vondera release submit --notes "Adds products:write for stock sync"`,
+  vondera release publish
+  vondera release update --notes "Adds products:write for stock sync"
+  vondera release update --push -y --notes "Release from CI"
+  vondera release cancel abc123`,
 
   apps: `Usage: vondera apps
 

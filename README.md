@@ -128,9 +128,23 @@ On a published app, pushed changes stay pending until you submit an update for r
 
 | Command | What it does |
 |---|---|
-| `vondera release status` | Publish checklist, pending changes and recent review requests. |
-| `vondera release submit` | Submits the first release, or an update of a live app (`--notes "…"` for the reviewer). |
-| `vondera release cancel <request-id>` | Withdraws a pending review request. |
+| `vondera release status` | Checklist, changes waiting to be submitted, and recent review requests. |
+| `vondera release publish` | First release. Checks the publish checklist, then sends the app to review. |
+| `vondera release update` | Live app. Sends the changes made since the last release to review as the next patch version (1.0.1 → 1.0.2). `--notes "…"` tells the reviewer what changed. |
+| `vondera release submit` | Runs `publish` or `update`, whichever the app needs. |
+| `vondera release cancel <request-id>` | Withdraws a review request that is still waiting. |
+
+Before anything is sent, the CLI shows what goes to review (version and changed
+fields) and asks. It stops early, with the fix, when the checklist is
+incomplete, nothing has changed, or another request is still waiting. The live
+version keeps running until an update is approved.
+
+Add `--push` to upload `vondera.app.json` first, so one command ships a change:
+
+```bash
+vondera release update --push --notes "Adds products:write for stock sync"
+vondera release update --push -y --notes "Release from CI"   # no prompts
+```
 
 ### Insights
 

@@ -153,19 +153,112 @@ describe('extensions', () => {
   });
 });
 
-describe('release submit', () => {
-  it('sends a publish request for an unpublished app', async () => {
-    writeProject({ app_id: 'a1' });
-    const { api, calls } = fakeApi({ '/apps/a1/settings': { status: 'PENDING' }, 'POST /apps/a1/requests/publish': { id: 'r1' } });
-    await release.submit(config, { yes: true }, { api, cwd: dir, log: quiet });
-    assert.equal(calls.at(-1).path, '/apps/a1/requests/publish');
+describe('release', () => {
+  const READY = { readyForPublish: true, completedSteps: 3, totalSteps: 3, steps: [] };
+  function releaseApi({ app = {}, steps = READY, requests = [], extra = {} } = {}) {
+    return fakeApi({
+      '/apps/a1': { id: 'a1', name: 'Demo', version: '1.0.1', status: 'PENDING', ...app },
+      '/apps/a1/steps': steps,
+      '/apps/a1/requests': requests,
+      'POST /apps/a1/requests/publish': { id: 'r1', requested_version: '1.0.1' },
+      'POST /apps/a1/requests/update': { id: 'r2', requested_version: '1.0.2' },
+      ...extra,
+    });
+  }
+  beforeEach(() => writeProject({ app_id: 'a1' }));
+
+  it('bumps the patch version like the backend', () => {
+    assert.equal(release.nextVersion('1.0.1'), '1.0.2');
+    assert.equal(release.nextVersion('2.3.9'), '2.3.10');
+    assert.equal(release.nextVersion('bad'), '1.0.1');
   });
 
-  it('sends an update request with notes for a live app', async () => {
-    writeProject({ app_id: 'a1' });
-    const { api, calls } = fakeApi({ '/apps/a1/settings': { status: 'PUBLISHED' }, 'POST /apps/a1/requests/update': { id: 'r2' } });
-    await release.submit(config, { yes: true, notes: 'New scopes' }, { api, cwd: dir, log: quiet });
+  it('publish sends a ready, unpublished app to review', async () => {
+    const { api, calls } = releaseApi();
+    await release.publish(config, { yes: true }, { api, cwd: dir, log: quiet });
+    assert.deepEqual(calls.at(-1), { method: 'POST', path: '/apps/a1/requests/publish', body: {} });
+  });
+
+  it('publish lists unfinished checklist items instead of submitting', async () => {
+    const { api, calls } = releaseApi({ steps: {
+      readyForPublish: false, completedSteps: 1, totalSteps: 3,
+      steps: [
+        { field: 'icon', message: 'App icon is required', completed: true },
+        { field: 'install_endpoint', message: 'Install endpoint is required', completed: false },
+        { field: 'setup_form', message: 'Configure setup form', completed: false, optional: true },
+      ],
+    } });
+    await assert.rejects(
+      release.publish(config, { yes: true }, { api, cwd: dir, log: quiet }),
+      (error) => /✗ Install endpoint is required/.test(error.message) && !/setup form/.test(error.message),
+    );
+    assert.equal(calls.some((c) => c.method === 'POST'), false);
+  });
+
+  it('publish points a live app at update', async () => {
+    const { api } = releaseApi({ app: { status: 'PUBLISHED' } });
+    await assert.rejects(release.publish(config, { yes: true }, { api, cwd: dir, log: quiet }), /release update/);
+  });
+
+  it('refuses while another request is waiting, naming it', async () => {
+    const { api } = releaseApi({ requests: [{ id: 'old', request_type: 'PUBLISH', status: 'PENDING' }] });
+    await assert.rejects(
+      release.publish(config, { yes: true }, { api, cwd: dir, log: quiet }),
+      /vondera release cancel old/,
+    );
+  });
+
+  it('update previews the changed fields and next version, then submits with notes', async () => {
+    const { api, calls } = releaseApi({ app: { status: 'PUBLISHED', pending_changes: { scopes: [], webhook_events: [], version: '1.0.2' } } });
+    const lines = [];
+    await release.update(config, { yes: true, notes: 'New scopes' }, { api, cwd: dir, log: (l) => lines.push(l) });
+    assert.ok(lines.includes('Update Demo v1.0.1 → v1.0.2 (a1)'));
+    assert.ok(lines.includes('Changed: scopes, webhook_events'));
     assert.deepEqual(calls.at(-1), { method: 'POST', path: '/apps/a1/requests/update', body: { notes: 'New scopes' } });
+  });
+
+  it('update stops when nothing changed', async () => {
+    const { api, calls } = releaseApi({ app: { status: 'PUBLISHED', pending_changes: {} } });
+    await assert.rejects(release.update(config, { yes: true }, { api, cwd: dir, log: quiet }), /vondera app push/);
+    assert.equal(calls.some((c) => c.method === 'POST'), false);
+  });
+
+  it('update points an unreleased app at publish', async () => {
+    const { api } = releaseApi();
+    await assert.rejects(release.update(config, { yes: true }, { api, cwd: dir, log: quiet }), /release publish/);
+  });
+
+  it('submit picks publish or update from the app status', async () => {
+    let { api, calls } = releaseApi();
+    await release.submit(config, { yes: true }, { api, cwd: dir, log: quiet });
+    assert.equal(calls.at(-1).path, '/apps/a1/requests/publish');
+
+    ({ api, calls } = releaseApi({ app: { status: 'PUBLISHED', pending_changes: { description: 'x' } } }));
+    await release.submit(config, { yes: true }, { api, cwd: dir, log: quiet });
+    assert.equal(calls.at(-1).path, '/apps/a1/requests/update');
+  });
+
+  it('--push uploads local settings before submitting', async () => {
+    const { api: pullApi } = fakeApi(REMOTE);
+    await pull(config, { app: 'a1' }, { api: pullApi, cwd: dir, log: quiet });
+    const project = readProjectFile();
+    project.settings.listing.description = 'Better description';
+    writeProject(project);
+
+    const { api, calls } = releaseApi({
+      app: { status: 'PUBLISHED', pending_changes: { description: 'Better description' } },
+      extra: { ...REMOTE, 'PUT /apps/a1/settings/listing': {} },
+    });
+    await release.update(config, { yes: true, push: true }, { api, cwd: dir, log: quiet });
+    const put = calls.findIndex((c) => c.method === 'PUT');
+    const submitted = calls.findIndex((c) => c.path === '/apps/a1/requests/update');
+    assert.ok(put >= 0 && submitted > put, 'settings pushed before the update request');
+  });
+
+  it('cancel withdraws a request', async () => {
+    const { api, calls } = releaseApi({ extra: { 'POST /apps/a1/requests/r9/cancel': {} } });
+    await release.cancel(config, { yes: true }, 'r9', { api, cwd: dir, log: quiet });
+    assert.equal(calls.at(-1).path, '/apps/a1/requests/r9/cancel');
   });
 });
 
