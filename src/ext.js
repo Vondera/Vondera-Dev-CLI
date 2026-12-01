@@ -1,0 +1,203 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { api as defaultApi } from './api.js';
+import { CliError } from './auth.js';
+import { confirm, readProject, requireAppId, table, writeProject } from './project.js';
+
+/**
+ * Extensions are declared in vondera.app.json:
+ *   "extensions": [{ "name", "type": "block"|"embed", "target": "home"|"pdp"|"all",
+ *                    "slot"?, "source": "extensions/banner.liquid", "metafield_namespaces"?, "id"? }]
+ * `id` is filled in by `vondera ext push` the first time it creates the extension.
+ */
+function context(flags, cwd) {
+  const project = readProject(cwd);
+  return { project, appId: requireAppId(flags, project), declared: project.data.extensions || [] };
+}
+
+function findDeclared(declared, name) {
+  const entry = declared.find((e) => e.name === name);
+  if (!entry) {
+    const names = declared.map((e) => e.name).join(', ') || 'none';
+    throw new CliError(`No extension named "${name}" in vondera.app.json (declared: ${names}).`);
+  }
+  return entry;
+}
+
+function readSource(project, entry) {
+  const file = path.resolve(project.dir, entry.source || '');
+  if (!entry.source || !fs.existsSync(file)) {
+    throw new CliError(`Extension "${entry.name}": source file ${entry.source || '(missing "source")'} not found.`);
+  }
+  return { file, source: fs.readFileSync(file, 'utf8') };
+}
+
+function payload(entry, source) {
+  return {
+    type: entry.type,
+    target: entry.target,
+    ...(entry.slot ? { slot: entry.slot } : {}),
+    name: entry.name,
+    source,
+    metafield_namespaces: entry.metafield_namespaces || [],
+  };
+}
+
+async function remoteByName(config, appId, api) {
+  const data = await api(config, `/apps/${appId}/extensions`);
+  return { list: data?.extensions || [], rules: data?.rules };
+}
+
+export async function list(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
+  const { appId } = context(flags, cwd);
+  const { list: extensions } = await remoteByName(config, appId, api);
+  log(table(
+    extensions.map((e) => ({
+      name: e.name,
+      type: e.type,
+      target: e.slot ? `${e.target}/${e.slot}` : e.target,
+      status: e.retired ? 'retired' : e.reviewStatus,
+      draft: `v${e.draftVersion}`,
+      live: e.liveVersion ? `v${e.liveVersion}` : '-',
+      id: e.id,
+    })),
+    ['name', 'type', 'target', 'status', 'draft', 'live', 'id'],
+  ));
+}
+
+/** Writes each live (non-retired) extension's draft source to extensions/ and declares it. */
+export async function pull(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
+  const { project, appId, declared } = context(flags, cwd);
+  const { list: remote } = await remoteByName(config, appId, api);
+  const dir = path.join(project.dir, 'extensions');
+  fs.mkdirSync(dir, { recursive: true });
+
+  for (const e of remote.filter((r) => !r.retired)) {
+    const existing = declared.find((d) => d.id === e.id || d.name === e.name);
+    const source = existing?.source ||
+      `extensions/${e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || e.id}.liquid`;
+    fs.writeFileSync(path.resolve(project.dir, source), e.source || '');
+    const entry = {
+      id: e.id,
+      name: e.name,
+      type: e.type,
+      target: e.target,
+      ...(e.slot ? { slot: e.slot } : {}),
+      source,
+      metafield_namespaces: e.metafield_namespaces || [],
+    };
+    if (existing) Object.assign(existing, entry);
+    else declared.push(entry);
+    log(`  ✓ ${e.name} → ${source}`);
+  }
+  project.data.app_id = appId;
+  project.data.extensions = declared;
+  writeProject(project);
+}
+
+/** Validation + preview for one declared extension; writes a previewable HTML file. */
+export async function check(config, appId, project, entry, { log = console.log, api = defaultApi } = {}) {
+  const { source } = readSource(project, entry);
+  const validation = await api(config, `/apps/${appId}/extensions/validate`, { method: 'POST', body: { source } });
+  const preview = await api(config, `/apps/${appId}/extensions/preview`, { method: 'POST', body: { source } });
+  const problems = [...(preview?.errors || []), ...(preview?.violations || []).map((v) => v.label || v.type)];
+
+  const outDir = path.join(project.dir, '.vondera');
+  fs.mkdirSync(outDir, { recursive: true });
+  const outFile = path.join(outDir, `preview-${entry.name.replace(/[^\w-]+/g, '_')}.html`);
+  fs.writeFileSync(outFile, `<!doctype html><meta charset="utf-8"><style>${preview?.css || ''}</style>\n${preview?.html || ''}\n`);
+
+  if (validation?.javascriptStripped) log('  ! <script> and inline JavaScript are stripped from extensions.');
+  if (problems.length) {
+    log(`  ✗ ${entry.name}: ${problems.length} problem(s)`);
+    for (const p of problems) log(`    - ${p}`);
+  } else {
+    log(`  ✓ ${entry.name} is valid. Preview: ${outFile}`);
+  }
+  return { ok: validation?.valid !== false && problems.length === 0, outFile };
+}
+
+export async function validate(config, flags, name, opts = {}) {
+  const { project, appId, declared } = context(flags, opts.cwd);
+  const targets = name ? [findDeclared(declared, name)] : declared;
+  if (targets.length === 0) throw new CliError('No extensions declared in vondera.app.json.');
+  let ok = true;
+  for (const entry of targets) ok = (await check(config, appId, project, entry, opts)).ok && ok;
+  if (!ok) process.exitCode = 1;
+  return ok;
+}
+
+/** Create or update drafts on Vondera from the declared extensions. */
+export async function push(config, flags, name, { log = console.log, api = defaultApi, cwd } = {}) {
+  const { project, appId, declared } = context(flags, cwd);
+  const targets = name ? [findDeclared(declared, name)] : declared;
+  if (targets.length === 0) throw new CliError('No extensions declared in vondera.app.json.');
+  const { list: remote } = await remoteByName(config, appId, api);
+
+  for (const entry of targets) {
+    const { source } = readSource(project, entry);
+    const existing = remote.find((r) => (entry.id && r.id === entry.id) || r.name === entry.name);
+    if (existing) {
+      await api(config, `/apps/${appId}/extensions/${existing.id}`, { method: 'PUT', body: payload(entry, source) });
+      entry.id = existing.id;
+      log(`  ✓ updated draft of ${entry.name}`);
+    } else {
+      const created = await api(config, `/apps/${appId}/extensions`, { method: 'POST', body: payload(entry, source) });
+      entry.id = created?.id;
+      log(`  ✓ created ${entry.name}`);
+    }
+  }
+  project.data.extensions = declared;
+  writeProject(project);
+  log('Drafts show on your Test Flight stores. Submit for review with `vondera ext submit <name>`.');
+}
+
+/** Watch one extension's source: validate, preview and update the draft on every save. */
+export async function dev(config, flags, name, { log = console.log, api = defaultApi, cwd, watch = fs.watch } = {}) {
+  const { project, appId, declared } = context(flags, cwd);
+  const entry = findDeclared(declared, name);
+  const { file } = readSource(project, entry);
+  const runOnce = async () => {
+    log(`\n${new Date().toTimeString().slice(0, 8)}  ${path.relative(project.dir, file)} changed`);
+    try {
+      const { ok } = await check(config, appId, project, entry, { log, api });
+      if (ok && flags.push !== false) await push(config, flags, name, { log, api, cwd });
+    } catch (error) {
+      log(`  ✗ ${error.message}`);
+    }
+  };
+  await runOnce();
+  let timer = null;
+  const watcher = watch(file, () => {
+    clearTimeout(timer);
+    timer = setTimeout(runOnce, 150); // editors fire several events per save
+  });
+  log(`Watching ${file}. Press Ctrl-C to stop.`);
+  return { close: () => watcher.close() };
+}
+
+async function remoteId(config, appId, entry, api) {
+  if (entry.id) return entry.id;
+  const { list: remote } = await remoteByName(config, appId, api);
+  const match = remote.find((r) => r.name === entry.name);
+  if (!match) throw new CliError(`"${entry.name}" is not on Vondera yet. Run \`vondera ext push ${entry.name}\`.`);
+  return match.id;
+}
+
+export async function submit(config, flags, name, { log = console.log, api = defaultApi, cwd } = {}) {
+  const { appId, declared } = context(flags, cwd);
+  const id = await remoteId(config, appId, findDeclared(declared, name), api);
+  await api(config, `/apps/${appId}/extensions/${id}/submit`, { method: 'POST', body: {} });
+  log(`Submitted ${name} for review.`);
+}
+
+export async function retire(config, flags, name, { log = console.log, api = defaultApi, cwd } = {}) {
+  const { appId, declared } = context(flags, cwd);
+  const id = await remoteId(config, appId, findDeclared(declared, name), api);
+  if (!(await confirm(`Retire ${name}? It stops rendering on every store.`, { yes: flags.yes }))) {
+    log('Nothing changed.');
+    return;
+  }
+  await api(config, `/apps/${appId}/extensions/${id}/retire`, { method: 'POST', body: {} });
+  log(`Retired ${name}.`);
+}

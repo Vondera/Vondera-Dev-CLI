@@ -1,0 +1,207 @@
+# Vondera CLI
+
+Build, test and ship [Vondera](https://vondera.app) apps from your terminal.
+
+- **Start fast:** `vondera init` creates a working plugin server with signed webhooks and token checks already wired.
+- **Test locally against a real store:** `vondera dev` sends a Test Flight store's installs, webhooks and fulfillment requests to the plugin on your machine. No deploys between changes.
+- **Keep your app in git:** settings and storefront extensions live in `vondera.app.json`, and `vondera app push` shows a diff before uploading.
+- **Ship from the terminal or CI:** run the publish checklist, submit for review and watch requests.
+
+Node 20+, no dependencies.
+
+## Install
+
+```bash
+npm install -g github:Vondera/Vondera-Dev-CLI
+vondera --help
+```
+
+To work on the CLI itself, clone the repo and run `npm link` in it.
+
+## Quick start
+
+```bash
+vondera login                          # approve this computer in the developer portal
+vondera apps                           # find your app id
+vondera init my-plugin --app <app-id>  # starter plugin, linked to your app
+cd my-plugin
+npm install
+cp .env.example .env                   # client id + secret from the portal (Credentials)
+npm run dev                            # plugin on http://localhost:3000
+```
+
+In a second terminal:
+
+```bash
+vondera dev                            # connect your Test Flight store to localhost
+vondera trigger orders.created         # fire a signed test event at it
+```
+
+Requests show up in the `vondera dev` terminal as they arrive:
+
+```
+Tunnel  https://soft-river-1a2b.trycloudflare.com → http://localhost:3000
+Reinstalled app IHEi… on store jJzo… (installation 9f2c…).
+Lifecycle calls, webhooks and fulfillment for this store now reach your machine.
+Requests:
+14:02:11  POST /install  update  200  84ms
+14:02:39  POST /webhooks/vondera  orders.created  200  12ms
+```
+
+Press Ctrl-C to stop. The store goes back to your app's own endpoints.
+
+## Commands
+
+### Account
+
+| Command | What it does |
+|---|---|
+| `vondera login` | Opens the developer portal so you can approve this computer. Add `--no-browser` to print the URL instead. |
+| `vondera whoami` | Shows the developer account and API the CLI uses. |
+| `vondera logout` | Removes the saved session from this computer. |
+
+### Build and test
+
+| Command | What it does |
+|---|---|
+| `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)). Add `--app <id>` to link it. |
+| `vondera dev` | Starts a Cloudflare tunnel to your local plugin and routes your Test Flight store to it until you stop. |
+| `vondera dev --clear` | Points the store back at your app's endpoints, if `dev` was killed before it could clean up. |
+| `vondera trigger <name>` | Sends a signed test delivery: an event (`orders.created`, `products.updated`, …) or a lifecycle endpoint (`install`, `uninstall`, `form_update`, `fulfill`). `--list` shows them all. |
+
+`dev` options:
+
+- `--port <n>` is the port your plugin listens on (default `dev_port` in `vondera.app.json`, else 3000).
+- `--store <id>` picks the Test Flight store (default `store_id`, or your only store).
+- `--tunnel-url <https-url>` uses your own tunnel (ngrok and others) instead of cloudflared.
+
+`trigger` with a store (`--store`, or `store_id` in the project file) goes to your tunnel while `vondera dev` runs. Without one, it goes to the URL saved on the app.
+
+### App settings
+
+| Command | What it does |
+|---|---|
+| `vondera app pull` | Saves the app's settings into `vondera.app.json`. Add `--app <id>` the first time to link the folder. |
+| `vondera app diff` | Lists the fields you changed locally. |
+| `vondera app push` | Shows what changes, asks, then uploads only the changed sections. Add `-y` to skip the question (for CI). |
+
+On a published app, pushed changes stay pending until you submit an update for review.
+
+### Storefront extensions
+
+| Command | What it does |
+|---|---|
+| `vondera ext list` | Extensions on Vondera with their review status and draft/live versions. |
+| `vondera ext pull` | Saves every extension's source to `extensions/` and declares it in `vondera.app.json`. |
+| `vondera ext validate [name]` | Validates and renders a preview to `.vondera/preview-<name>.html`. |
+| `vondera ext push [name]` | Creates or updates the drafts. Drafts render on your Test Flight stores. |
+| `vondera ext dev <name>` | Watches the source file and validates, previews and updates the draft on every save (`--no-push` to only validate). |
+| `vondera ext submit <name>` | Submits the draft for review. |
+| `vondera ext retire <name>` | Stops it rendering on every store (asks first). |
+
+### Release
+
+| Command | What it does |
+|---|---|
+| `vondera release status` | Publish checklist, pending changes and recent review requests. |
+| `vondera release submit` | Submits the first release, or an update of a live app (`--notes "…"` for the reviewer). |
+| `vondera release cancel <request-id>` | Withdraws a pending review request. |
+
+### Insights
+
+| Command | What it does |
+|---|---|
+| `vondera apps` | Your apps with ids, status and version. |
+| `vondera stores` | Your Test Flight stores. |
+| `vondera stats` | Installs, churn, revenue and conversion for one app (`--app`, or the linked folder) or all apps. `--from`/`--to` take `YYYY-MM-DD`. |
+| `vondera reviews` | Merchant reviews, 10 per page (`--page <n>`). |
+
+## The project file
+
+Commands look for `vondera.app.json` in the current folder or any parent:
+
+```json
+{
+  "app_id": "IHEiUsDfZxJot0m8J8Ev",
+  "store_id": "jJzoPpU0KmMWtf7JpnwrQVEdMlW2",
+  "dev_port": 3000,
+  "settings": {
+    "general": { "name": "VKit", "slug": "vkit", "category": "productivity", "app_url": "https://…", "has_ui": true, "instructions": "" },
+    "listing": { "short_description": "…", "description": "…", "icon": "assets/icon.png", "images": [], "screenshots": [] },
+    "endpoints": { "install_endpoint": "https://plugin.example.com/install", "uninstall_endpoint": "https://plugin.example.com/uninstall" },
+    "scopes": [{ "scope": "orders:read", "reason": "Sync orders to your sheet" }],
+    "webhooks": [{ "event": "orders.created", "url": "https://plugin.example.com/webhooks/vondera", "reason": "…" }],
+    "setup_form": [],
+    "pricing": { "app_type": "FREE", "pricing": {}, "trial_days": 0, "supported_countries": ["EG"] }
+  },
+  "extensions": [
+    { "name": "Size chart", "type": "block", "target": "pdp", "source": "extensions/size-chart.liquid", "id": "ZLnY…" }
+  ]
+}
+```
+
+- `--app` and `--store` flags override `app_id` and `store_id`.
+- Listing images can be https URLs or local files (`.png`, `.jpg`, `.webp`, `.gif`). Local files are uploaded on push and replaced with their CDN URLs.
+- `ext push` fills in each extension's `id` the first time it creates it.
+- Commit the file. Add `.vondera/` (rendered previews) to `.gitignore`.
+
+## How `vondera dev` works
+
+```
+Vondera ──https──▶ Cloudflare tunnel ──▶ vondera dev (logs) ──▶ your plugin on localhost
+```
+
+1. The CLI starts a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) and a small proxy that logs each request. Bodies and headers pass through unchanged, so webhook signatures still verify.
+2. It installs (or reinstalls) your app on the Test Flight store with that tunnel as its `dev_url`. For that one store, Vondera keeps your saved endpoint paths but sends every lifecycle call, webhook and fulfillment request to the tunnel. Your live users are untouched.
+3. On Ctrl-C it clears the `dev_url`, and the store goes back to your app's real endpoints.
+
+Requirements:
+
+- `cloudflared` on your PATH (macOS: `brew install cloudflared`), or `--tunnel-url` with any public https tunnel.
+- Endpoint paths that your local server serves. The starter template uses `/install`, `/uninstall` and `/webhooks/vondera`.
+- If the CLI is killed hard, run `vondera dev --clear`. Routing also stops when the store leaves Test Flight or the app changes owner.
+
+## Security
+
+- **Login:** the CLI never sees your password. You approve it in the portal (with MFA if your account has it), and the portal hands the CLI a one-hour token through `127.0.0.1` only. The CLI exchanges that for its own session.
+- **Saved session:** `~/.config/vondera/credentials.json`, readable only by you (mode 600). `vondera logout` deletes it. **Sign out all sessions** in the portal ends every CLI session too.
+- **Portal-only actions:** a CLI session can manage settings, extensions, Test Flight installs and review requests. It cannot reveal or rotate credentials, request payouts, change account or security settings, or delete or transfer apps. Those stay in the portal, and the API refuses them from the CLI.
+- **Tunnels:** a `dev_url` must be a public https URL, and it only affects stores bound to your own Test Flight.
+
+## Environment variables
+
+| Variable | Default | Use |
+|---|---|---|
+| `VONDERA_API_URL` | `https://production.api.vondera.app/api/developers` | Staging or a local backend |
+| `VONDERA_PORTAL_URL` | `https://developers.vondera.app` | Where `login` sends you |
+| `VONDERA_FIREBASE_API_KEY` | Vondera's CLI key | A different Firebase project |
+| `VONDERA_CONFIG_DIR` | `~/.config/vondera` | Where the session is saved |
+
+Commands after `login` keep using the environment you logged in to.
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `You are not logged in` / `Your CLI session ended` | Run `vondera login`. Sessions end on **Sign out all sessions** or a password change. |
+| `This action is only available in the developer portal` | Expected for credentials, payouts, account settings and app deletion. Use the portal. |
+| `This needs multi-factor authentication` | Run `vondera login` again. |
+| `cloudflared is not installed` | `brew install cloudflared`, or pass `--tunnel-url`. |
+| `502 … is your plugin running on port 3000?` | Start your plugin, or pass `--port`. |
+| `Pick a Test Flight store with --store <id>` | You have several test stores. Pass one, or set `store_id` in `vondera.app.json`. |
+
+## Developing the CLI
+
+```bash
+npm test    # node --test, no network
+npm link    # use your checkout as `vondera`
+```
+
+| Path | Contents |
+|---|---|
+| `bin/vondera.js` | Argument parsing and command routing |
+| `src/auth.js`, `src/api.js` | Login callback, Firebase session, developer API client |
+| `src/dev.js`, `src/proxy.js`, `src/tunnel.js` | `vondera dev` |
+| `src/sync.js` | `app pull / diff / push` |
+| `src/ext.js`, `src/release.js`, `src/trigger.js`, `src/info.js` | The other commands |
+| `templates/plugin/` | What `vondera init` copies |

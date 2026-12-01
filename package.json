@@ -1,0 +1,28 @@
+{
+  "name": "vondera",
+  "version": "0.1.0",
+  "description": "Vondera developer CLI: build, test and ship Vondera apps from the terminal",
+  "type": "module",
+  "bin": {
+    "vondera": "bin/vondera.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "templates",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "vondera",
+    "cli",
+    "plugin",
+    "developer"
+  ],
+  "license": "MIT"
+}
