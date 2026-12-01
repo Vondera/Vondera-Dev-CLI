@@ -111,7 +111,7 @@ describe('cloudflared tunnel', () => {
   });
 });
 
-function fakeDeps({ stores = [{ store_id: 'store-1', store_name: 'Qaf' }], failRoute = false } = {}) {
+function fakeDeps({ stores = [{ store_id: 'store-1', store_name: 'Test store' }], failRoute = false } = {}) {
   const calls = [];
   const state = { tunnelStopped: false, proxyClosed: false };
   return {

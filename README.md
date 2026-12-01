@@ -41,7 +41,7 @@ Requests show up in the `vondera dev` terminal as they arrive:
 
 ```
 Tunnel  https://soft-river-1a2b.trycloudflare.com → http://localhost:3000
-Reinstalled app IHEi… on store jJzo… (installation 9f2c…).
+Reinstalled app app_123 on store store_456 (installation inst_789).
 Lifecycle calls, webhooks and fulfillment for this store now reach your machine.
 Requests:
 14:02:11  POST /install  update  200  84ms
@@ -122,11 +122,11 @@ Commands look for `vondera.app.json` in the current folder or any parent:
 
 ```json
 {
-  "app_id": "IHEiUsDfZxJot0m8J8Ev",
-  "store_id": "jJzoPpU0KmMWtf7JpnwrQVEdMlW2",
+  "app_id": "your-app-id",
+  "store_id": "your-test-store-id",
   "dev_port": 3000,
   "settings": {
-    "general": { "name": "VKit", "slug": "vkit", "category": "productivity", "app_url": "https://…", "has_ui": true, "instructions": "" },
+    "general": { "name": "Order Sync", "slug": "order-sync", "category": "productivity", "app_url": "https://…", "has_ui": true, "instructions": "" },
     "listing": { "short_description": "…", "description": "…", "icon": "assets/icon.png", "images": [], "screenshots": [] },
     "endpoints": { "install_endpoint": "https://plugin.example.com/install", "uninstall_endpoint": "https://plugin.example.com/uninstall" },
     "scopes": [{ "scope": "orders:read", "reason": "Sync orders to your sheet" }],
@@ -135,7 +135,7 @@ Commands look for `vondera.app.json` in the current folder or any parent:
     "pricing": { "app_type": "FREE", "pricing": {}, "trial_days": 0, "supported_countries": ["EG"] }
   },
   "extensions": [
-    { "name": "Size chart", "type": "block", "target": "pdp", "source": "extensions/size-chart.liquid", "id": "ZLnY…" }
+    { "name": "Size chart", "type": "block", "target": "pdp", "source": "extensions/size-chart.liquid", "id": "extension-id" }
   ]
 }
 ```
