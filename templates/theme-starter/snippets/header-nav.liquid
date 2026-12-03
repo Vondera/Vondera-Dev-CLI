@@ -1,0 +1,18 @@
+{%- comment -%} Desktop navigation. Param: menu (a linklist). {%- endcomment -%}
+<ul class="nav">
+  {%- for link in menu.links -%}
+    <li>
+      {%- if link.links.size > 0 -%}
+        <details>
+          <summary>{{ link.title | escape }}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
+          <ul class="nav__dropdown">
+            <li><a href="{{ link.url }}">{{ 'header.view_all' | t: title: link.title }}</a></li>
+            {%- for child in link.links -%}<li><a href="{{ child.url }}">{{ child.title | escape }}</a></li>{%- endfor -%}
+          </ul>
+        </details>
+      {%- else -%}
+        <a href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+      {%- endif -%}
+    </li>
+  {%- endfor -%}
+</ul>

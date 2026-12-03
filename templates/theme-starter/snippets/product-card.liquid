@@ -1,0 +1,26 @@
+{%- comment -%} Product card. Params: product, sizes, loading. {%- endcomment -%}
+{%- if product != blank -%}
+  {%- assign first_image = product.featured_media.preview_image | default: product.featured_image -%}
+  {%- assign second_image = nil -%}
+  {%- if settings.card_second_image and product.media.size > 1 -%}{%- assign second_image = product.media[1].preview_image -%}{%- endif -%}
+  {%- assign compare = product.compare_at_price -%}
+  <div class="card reveal">
+    <div class="card__media media">
+      {%- if first_image != blank -%}
+        {%- render 'image', image: first_image, alt: product.title, sizes: sizes, loading: loading, class: 'card__image' -%}
+        {%- if second_image != blank -%}{%- render 'image', image: second_image, alt: '', sizes: sizes, class: 'card__image card__image--second' -%}{%- endif -%}
+      {%- endif -%}
+      <div class="card__badges">
+        {%- if product.available == false -%}
+          <span class="badge badge--sold-out">{{ 'products.sold_out' | t }}</span>
+        {%- elsif compare and compare > product.price -%}
+          <span class="badge badge--sale">{{ 'products.sale' | t }}</span>
+        {%- endif -%}
+      </div>
+    </div>
+    <div>
+      <h3 class="card__title"><a href="{{ product.url }}">{{ product.title | escape }}</a></h3>
+      {%- render 'price', product: product -%}
+    </div>
+  </div>
+{%- endif -%}

@@ -1,0 +1,35 @@
+<!doctype html>
+{%- assign lang = localization.language.iso_code | default: 'en' | slice: 0, 2 -%}
+{%- if lang == 'ar' -%}{%- assign dir = 'rtl' -%}{%- else -%}{%- assign dir = 'ltr' -%}{%- endif -%}
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ settings.color_background }}">
+  <title>{{ page_title | default: shop.name }}{% if page_title and page_title != shop.name %} – {{ shop.name }}{% endif %}</title>
+  {%- if page_description %}<meta name="description" content="{{ page_description | escape }}">{% endif %}
+  {%- if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  {%- render 'head-styles' -%}
+  <link rel="stylesheet" href="{{ 'base.css' | asset_url }}">
+  <script src="{{ 'theme.js' | asset_url }}" defer></script>
+  {{ content_for_header }}
+</head>
+<body class="template-{{ template.name }}">
+  <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+  {% sections 'header-group' %}
+  <main id="MainContent" class="main" tabindex="-1">
+    {{ content_for_layout }}
+  </main>
+  {% sections 'footer-group' %}
+  {%- if settings.cart_type == 'drawer' -%}
+    {% section 'cart-drawer' %}
+  {%- endif -%}
+  <script>
+    window.vdTheme = {
+      routes: { cart: {{ routes.cart_url | json }}, cartAdd: {{ routes.cart_add_url | json }}, cartChange: {{ routes.cart_change_url | json }}, search: {{ routes.search_url | json }}, predictive: {{ routes.predictive_search_url | json }}, recommendations: {{ routes.product_recommendations_url | json }} },
+      cartType: {{ settings.cart_type | json }},
+      strings: { added: {{ 'cart.added' | t | json }}, error: {{ 'cart.error' | t | json }}, soldOut: {{ 'products.sold_out' | t | json }}, unavailable: {{ 'products.unavailable' | t | json }}, addToCart: {{ 'products.add_to_cart' | t | json }}, noResults: {{ 'search.no_results_short' | t | json }} }
+    };
+  </script>
+</body>
+</html>

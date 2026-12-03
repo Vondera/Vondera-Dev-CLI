@@ -1,0 +1,14 @@
+<div class="page-width" style="padding-block: {{ section.settings.spacing }}px">
+  {%- if section.settings.show_line -%}<hr class="divider">{%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Divider",
+  "settings": [
+    { "type": "checkbox", "id": "show_line", "label": "Show a line", "default": true },
+    { "type": "range", "id": "spacing", "label": "Space around", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 24 }
+  ],
+  "presets": [{ "name": "Divider" }]
+}
+{% endschema %}

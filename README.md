@@ -154,6 +154,31 @@ vondera release update --push -y --notes "Release from CI"   # no prompts
 | `vondera stats` | Installs, churn, revenue and conversion for one app (`--app`, or the linked folder) or all apps. `--from`/`--to` take `YYYY-MM-DD`. |
 | `vondera reviews` | Merchant reviews, 10 per page (`--page <n>`). |
 
+## Themes
+
+Liquid themes in Shopify's OS 2.0 layout (`layout/`, `templates/`, `sections/`, `snippets/`, `assets/`, `config/`, `locales/`).
+
+```bash
+vondera theme init my-theme --name "Aurora" --store <test-flight-store-id>
+cd my-theme
+vondera theme push --create --theme aurora     # creates the theme, uploads version 1 as a draft
+vondera theme dev                              # syncs every save to your Test Flight store, prints a preview link
+vondera theme preview                          # a fresh preview link for that copy (opens it)
+vondera theme check                            # the server's theme check, the same report reviewers see
+vondera theme submit --notes "First release"   # sends the newest version to Vondera's review
+vondera theme open                             # the theme's page in the developer portal
+vondera theme pull 3                           # writes stored version 3 into the folder (--yes to overwrite)
+vondera theme package                          # <theme_id>.zip, for uploading in the portal
+```
+
+- `theme check` works for any developer account; `push`, `dev` and `submit` need an approved account.
+- `theme init` copies Vondera's starter theme. It passes `theme check` as is and carries no store data.
+- **Right-to-left stores:** the starter sets `<html dir>` from the store language (`localization.language.iso_code`)
+  and its CSS uses logical properties (`margin-inline-start`, `padding-inline`, `inset-inline-end`) instead of
+  left/right, so Arabic stores mirror without extra CSS. Keep both when you build on it.
+- `vondera.theme.json` holds `theme_id` and `store_id`; `--theme` and `--store` override them.
+- `theme dev` never publishes anything: it writes a development copy only your preview link opens.
+
 ## The project file
 
 Commands look for `vondera.app.json` in the current folder or any parent:

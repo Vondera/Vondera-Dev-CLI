@@ -1,0 +1,63 @@
+{%- assign has_image = false -%}
+{%- if section.settings.banner_image != blank -%}{%- assign has_image = true -%}{%- endif -%}
+{%- assign loading = 'lazy' -%}
+{%- if section.index == 1 -%}{%- assign loading = 'eager' -%}{%- endif -%}
+<section class="banner banner--{{ section.settings.height }} banner--{{ section.settings.vertical }} banner--{{ section.settings.horizontal }}{% unless has_image %} banner--no-image{% endunless %}{% if section.settings.mobile_image != blank %} banner--has-mobile{% endif %}"
+  style="--overlay: {{ section.settings.overlay | divided_by: 100.0 }}; {% if section.settings.text_color != blank %}--banner-text: {{ section.settings.text_color }};{% endif %}">
+  {%- if has_image -%}
+    <div class="banner__media banner__media--desktop">{%- render 'image', image: section.settings.banner_image, alt: section.settings.image_alt, loading: loading -%}</div>
+    {%- if section.settings.mobile_image != blank -%}
+      <div class="banner__media banner__media--mobile">{%- render 'image', image: section.settings.mobile_image, alt: section.settings.image_alt, loading: loading, widths: '360,540,720,960' -%}</div>
+    {%- endif -%}
+    <div class="banner__overlay"></div>
+  {%- endif -%}
+  <div class="page-width banner__content">
+    <div class="banner__box">
+      {%- if section.settings.eyebrow != blank -%}<p class="eyebrow" style="color:inherit;opacity:.85">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        {%- if section.index == 1 and template.name != 'index' -%}<h1>{{ section.settings.heading | escape }}</h1>{%- else -%}<h2 class="h1">{{ section.settings.heading | escape }}</h2>{%- endif -%}
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}<div class="rte">{{ section.settings.text }}</div>{%- endif -%}
+      {%- if section.settings.button_label != blank or section.settings.button_label_2 != blank -%}
+        <div class="banner__buttons">
+          {%- if section.settings.button_label != blank -%}<a class="button button--on-image" href="{{ section.settings.button_link | default: routes.all_products_collection_url }}">{{ section.settings.button_label | escape }}</a>{%- endif -%}
+          {%- if section.settings.button_label_2 != blank -%}<a class="button button--secondary button--on-image" href="{{ section.settings.button_link_2 | default: routes.collections_url }}">{{ section.settings.button_label_2 | escape }}</a>{%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Image banner",
+  "settings": [
+    { "type": "image_picker", "id": "banner_image", "label": "Image" },
+    { "type": "image_picker", "id": "mobile_image", "label": "Mobile image", "info": "Optional. Shown on phones instead of the image above." },
+    { "type": "text", "id": "image_alt", "label": "Image description", "info": "For screen readers." },
+    {
+      "type": "select", "id": "height", "label": "Height", "default": "medium",
+      "options": [{ "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" }]
+    },
+    { "type": "range", "id": "overlay", "label": "Image overlay", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 30 },
+    { "type": "color", "id": "text_color", "label": "Text color", "info": "Used over the image." },
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Small heading", "default": "New collection" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Made for everyday" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Discover pieces you'll reach for again and again.</p>" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop now" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "text", "id": "button_label_2", "label": "Second button label" },
+    { "type": "url", "id": "button_link_2", "label": "Second button link" },
+    {
+      "type": "select", "id": "vertical", "label": "Content position", "default": "middle",
+      "options": [{ "value": "top", "label": "Top" }, { "value": "middle", "label": "Middle" }, { "value": "bottom", "label": "Bottom" }]
+    },
+    {
+      "type": "select", "id": "horizontal", "label": "Content alignment", "default": "start",
+      "options": [{ "value": "start", "label": "Start" }, { "value": "center", "label": "Center" }, { "value": "end", "label": "End" }]
+    }
+  ],
+  "presets": [{ "name": "Image banner" }]
+}
+{% endschema %}

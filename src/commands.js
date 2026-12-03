@@ -9,7 +9,7 @@ import {
   saveCredentials,
 } from './auth.js';
 
-function openInBrowser(url) {
+export function openInBrowser(url) {
   const [cmd, args] =
     process.platform === 'darwin' ? ['open', [url]] :
     process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] :

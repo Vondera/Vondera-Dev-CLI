@@ -1,0 +1,9 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": { "type": "announcement-bar", "blocks": { "a1": { "type": "announcement", "settings": { "text": "Welcome to our store", "link": "" } } }, "block_order": ["a1"], "settings": {} },
+    "header": { "type": "header", "settings": { "logo_position": "left", "menu": "main-menu", "sticky": true, "show_account": true, "logo_height": 40 } }
+  },
+  "order": ["announcement", "header"]
+}

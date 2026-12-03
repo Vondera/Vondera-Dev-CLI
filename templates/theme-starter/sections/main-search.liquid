@@ -1,0 +1,37 @@
+{%- paginate search.results by section.settings.per_page -%}
+<section class="section">
+  <div class="page-width">
+    <div class="section-header section-header--center">
+      <h1>{{ 'search.title' | t }}</h1>
+    </div>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="search-form" style="max-inline-size:640px;margin:0 auto 2rem">
+      <label for="SearchPageInput" class="visually-hidden">{{ 'search.label' | t }}</label>
+      <input id="SearchPageInput" class="input" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'search.placeholder' | t }}">
+      <button type="submit" class="button">{{ 'search.submit' | t }}</button>
+    </form>
+    {%- if search.performed -%}
+      {%- if search.results_count > 0 -%}
+        <p class="muted text-center">{{ 'search.results_for' | t: count: search.results_count, terms: search.terms }}</p>
+        <ul class="grid" role="list" style="--cols-desktop: 4; list-style:none; margin:2rem 0 0; padding:0">
+          {%- for item in search.results -%}
+            <li>{%- render 'product-card', product: item, sizes: '(min-width: 990px) 25vw, 50vw' -%}</li>
+          {%- endfor -%}
+        </ul>
+        {%- render 'pagination', paginate: paginate -%}
+      {%- else -%}
+        <div class="empty-state">
+          <p class="h3">{{ 'search.no_results' | t: terms: search.terms }}</p>
+          <a class="button button--secondary" href="{{ routes.all_products_collection_url }}">{{ 'collections.browse_all' | t }}</a>
+        </div>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+{%- endpaginate -%}
+
+{% schema %}
+{
+  "name": "Search results",
+  "settings": [{ "type": "range", "id": "per_page", "label": "Results per page", "min": 8, "max": 48, "step": 4, "default": 24 }]
+}
+{% endschema %}

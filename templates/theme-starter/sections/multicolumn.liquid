@@ -1,0 +1,64 @@
+{%- if section.blocks.size > 0 -%}
+<section class="section{% if section.settings.surface %} section--surface{% endif %}" style="{% render 'section-spacing', section: section %}">
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}
+      <div class="section-header section-header--center"><h2>{{ section.settings.heading | escape }}</h2></div>
+    {%- endif -%}
+    <div class="columns">
+      {%- for block in section.blocks -%}
+        <div class="column{% if section.settings.align == 'center' %} column--center{% endif %} reveal" data-block-id="{{ block.id }}">
+          {%- if block.settings.icon_image != blank -%}
+            <div class="column__image media">{%- render 'image', image: block.settings.icon_image, alt: block.settings.title, sizes: '(min-width: 750px) 33vw, 100vw' -%}</div>
+          {%- elsif block.settings.symbol != 'none' -%}
+            <span class="column__icon">{%- render 'icon', name: block.settings.symbol -%}</span>
+          {%- endif -%}
+          {%- if block.settings.title != blank -%}<h3>{{ block.settings.title | escape }}</h3>{%- endif -%}
+          {%- if block.settings.text != blank -%}<div class="rte muted">{{ block.settings.text }}</div>{%- endif -%}
+          {%- if block.settings.link_label != blank and block.settings.link != blank -%}<a href="{{ block.settings.link }}">{{ block.settings.link_label | escape }}</a>{%- endif -%}
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Multicolumn",
+  "max_blocks": 6,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading" },
+    { "type": "select", "id": "align", "label": "Alignment", "default": "center", "options": [{ "value": "start", "label": "Start" }, { "value": "center", "label": "Center" }] },
+    { "type": "checkbox", "id": "surface", "label": "Tinted background", "default": true },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 }
+  ],
+  "blocks": [
+    {
+      "type": "column", "name": "Column",
+      "settings": [
+        {
+          "type": "select", "id": "symbol", "label": "Icon", "default": "truck",
+          "options": [
+            { "value": "none", "label": "None" }, { "value": "truck", "label": "Delivery" }, { "value": "return", "label": "Returns" },
+            { "value": "shield", "label": "Secure" }, { "value": "chat", "label": "Support" }, { "value": "star", "label": "Quality" }, { "value": "gift", "label": "Gift" }
+          ]
+        },
+        { "type": "image_picker", "id": "icon_image", "label": "Image", "info": "Replaces the icon." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Fast delivery" },
+        { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Tell customers what they can count on.</p>" },
+        { "type": "text", "id": "link_label", "label": "Link label" },
+        { "type": "url", "id": "link", "label": "Link" }
+      ]
+    }
+  ],
+  "presets": [{
+    "name": "Multicolumn",
+    "blocks": [
+      { "type": "column", "settings": { "symbol": "truck", "title": "Fast delivery" } },
+      { "type": "column", "settings": { "symbol": "return", "title": "Easy returns" } },
+      { "type": "column", "settings": { "symbol": "chat", "title": "Friendly support" } }
+    ]
+  }]
+}
+{% endschema %}

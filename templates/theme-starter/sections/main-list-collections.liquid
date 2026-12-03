@@ -1,0 +1,27 @@
+<section class="section">
+  <div class="page-width">
+    <div class="section-header section-header--center"><h1>{{ section.settings.heading | default: 'collections.all_title' | t }}</h1></div>
+    {%- assign shown = 0 -%}
+    <ul class="grid" role="list" style="--cols-desktop: {{ section.settings.columns }}; list-style:none; margin:0; padding:0">
+      {%- for collection in collections -%}
+        {%- if collection.handle == 'all' or collection.id == 'all' -%}{%- continue -%}{%- endif -%}
+        {%- assign shown = shown | plus: 1 -%}
+        <li>{%- render 'collection-card', collection: collection, style: section.settings.card_style, ratio: '4 / 5', sizes: '(min-width: 990px) 33vw, 50vw' -%}</li>
+      {%- endfor -%}
+    </ul>
+    {%- if shown == 0 -%}
+      <div class="empty-state"><p class="h3">{{ 'collections.none' | t }}</p><a class="button" href="{{ routes.all_products_collection_url }}">{{ 'collections.browse_all' | t }}</a></div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collections list page",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Collections" },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 3 },
+    { "type": "select", "id": "card_style", "label": "Title position", "default": "below", "options": [{ "value": "below", "label": "Below the image" }, { "value": "overlay", "label": "On the image" }] }
+  ]
+}
+{% endschema %}

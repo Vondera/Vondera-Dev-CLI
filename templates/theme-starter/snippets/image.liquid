@@ -1,0 +1,18 @@
+{%- comment -%}
+  Responsive image. Params: image (object or URL), alt, sizes, loading ('lazy' default), class, widths.
+  Store images report as squares, so callers size them with a .media box, never with the image's ratio.
+{%- endcomment -%}
+{%- if image != blank -%}
+  {%- assign img_alt = alt | default: image.alt | default: '' -%}
+  {%- assign img_widths = widths | default: '360,540,720,960,1200,1600' | split: ',' -%}
+  {%- capture srcset -%}{%- for w in img_widths -%}{{ image | image_url: width: w }} {{ w }}w{% unless forloop.last %}, {% endunless %}{%- endfor -%}{%- endcapture -%}
+  <img
+    src="{{ image | image_url: width: 960 }}"
+    srcset="{{ srcset }}"
+    sizes="{{ sizes | default: '100vw' }}"
+    alt="{{ img_alt | escape }}"
+    loading="{{ loading | default: 'lazy' }}"
+    {% if loading == 'eager' %}fetchpriority="high"{% else %}decoding="async"{% endif %}
+    {% if class %}class="{{ class }}"{% endif %}
+    width="1000" height="1000">
+{%- endif -%}

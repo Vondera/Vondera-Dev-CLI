@@ -1,0 +1,12 @@
+{%- assign networks = 'instagram,facebook,tiktok,x,youtube,whatsapp' | split: ',' -%}
+{%- capture items -%}
+  {%- for network in networks -%}
+    {%- assign key = 'social_' | append: network -%}
+    {%- comment -%} Theme settings win; otherwise the store's own social links. {%- endcomment -%}
+    {%- assign url = settings[key] | default: shop.vondera.social[network] -%}
+    {%- if url != blank -%}
+      <li><a class="icon-button" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ network | capitalize }}">{% render 'icon', name: network %}</a></li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if items != blank -%}<ul class="social">{{ items }}</ul>{%- endif -%}

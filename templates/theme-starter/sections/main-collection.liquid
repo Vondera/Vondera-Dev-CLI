@@ -1,0 +1,79 @@
+{%- paginate collection.products by section.settings.per_page -%}
+<section class="section" style="--section-pt: 0;">
+  <div class="page-width">
+    <header class="collection-hero">
+      {%- if section.settings.show_image and collection.image != blank -%}
+        <div class="collection-hero__image media">{%- render 'image', image: collection.image, alt: collection.title, loading: 'eager' -%}</div>
+      {%- endif -%}
+      <h1>{{ collection.title | escape }}</h1>
+      {%- if section.settings.show_description and collection.description != blank -%}<div class="rte muted">{{ collection.description }}</div>{%- endif -%}
+    </header>
+
+    <div class="toolbar">
+      <p class="muted" style="margin:0">{{ 'collections.count' | t: count: collection.products_count }}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:center">
+        {%- if collection.filters.size > 0 -%}
+          <form class="filters" method="get" action="{{ collection.url }}">
+            {%- if collection.sort_by != blank -%}<input type="hidden" name="sort_by" value="{{ collection.sort_by }}">{%- endif -%}
+            {%- for filter in collection.filters -%}
+              <details>
+                <summary>{{ filter.label | escape }}{% if filter.active_values.size > 0 %} ({{ filter.active_values.size }}){% endif %}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
+                <div class="filters__panel">
+                  {%- if filter.type == 'price_range' -%}
+                    <div class="field"><label for="{{ filter.min_value.param_name }}">{{ 'collections.from' | t }}</label><input class="input" type="number" id="{{ filter.min_value.param_name }}" name="{{ filter.min_value.param_name }}" value="{{ filter.min_value.value }}" min="0"></div>
+                    <div class="field"><label for="{{ filter.max_value.param_name }}">{{ 'collections.to' | t }}</label><input class="input" type="number" id="{{ filter.max_value.param_name }}" name="{{ filter.max_value.param_name }}" value="{{ filter.max_value.value }}" min="0"></div>
+                  {%- else -%}
+                    {%- for value in filter.values -%}
+                      <label><input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}"{% if value.active %} checked{% endif %}{% if value.count == 0 and value.active == false %} disabled{% endif %}> {{ value.label | escape }} <span class="muted">({{ value.count }})</span></label>
+                    {%- endfor -%}
+                  {%- endif -%}
+                  <button type="submit" class="button">{{ 'collections.apply' | t }}</button>
+                </div>
+              </details>
+            {%- endfor -%}
+          </form>
+        {%- endif -%}
+        {%- if section.settings.show_sort and collection.sort_options.size > 0 -%}
+          <form class="toolbar__sort" method="get" action="{{ collection.url }}">
+            <label for="SortBy">{{ 'collections.sort_by' | t }}</label>
+            {%- assign sort_by = collection.sort_by | default: collection.default_sort_by -%}
+            <select id="SortBy" class="select" name="sort_by" data-autosubmit>
+              {%- for option in collection.sort_options -%}
+                <option value="{{ option.value }}"{% if option.value == sort_by %} selected{% endif %}>{{ option.name | escape }}</option>
+              {%- endfor -%}
+            </select>
+            <noscript><button type="submit" class="button">{{ 'collections.apply' | t }}</button></noscript>
+          </form>
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- if collection.products.size > 0 -%}
+      <ul class="grid" role="list" style="--cols-desktop: {{ section.settings.columns }}; --cols-tablet: {{ section.settings.columns | at_most: 3 }}; list-style:none; margin:0; padding:0">
+        {%- for product in collection.products -%}
+          <li>{%- render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw' -%}</li>
+        {%- endfor -%}
+      </ul>
+      {%- render 'pagination', paginate: paginate -%}
+    {%- else -%}
+      <div class="empty-state">
+        <p class="h3">{{ 'collections.empty' | t }}</p>
+        <a class="button" href="{{ routes.all_products_collection_url }}">{{ 'collections.browse_all' | t }}</a>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+{%- endpaginate -%}
+
+{% schema %}
+{
+  "name": "Product grid",
+  "settings": [
+    { "type": "range", "id": "per_page", "label": "Products per page", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 4 },
+    { "type": "checkbox", "id": "show_sort", "label": "Show sorting", "default": true },
+    { "type": "checkbox", "id": "show_image", "label": "Show collection image", "default": false },
+    { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true }
+  ]
+}
+{% endschema %}

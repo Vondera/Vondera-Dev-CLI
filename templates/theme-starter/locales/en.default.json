@@ -1,0 +1,97 @@
+{
+  "general": {
+    "close": "Close",
+    "not_found_title": "Page not found",
+    "not_found_text": "The page you're looking for doesn't exist or has moved."
+  },
+  "accessibility": {
+    "skip_to_content": "Skip to content"
+  },
+  "header": {
+    "menu": "Menu",
+    "main_menu": "Main menu",
+    "search": "Search",
+    "account": "Account",
+    "cart": "Cart",
+    "view_all": "All {{ title }}",
+    "language": "Language"
+  },
+  "search": {
+    "title": "Search",
+    "label": "Search the store",
+    "placeholder": "Search products",
+    "submit": "Search",
+    "results_for": {
+      "one": "1 result for “{{ terms }}”",
+      "other": "{{ count }} results for “{{ terms }}”"
+    },
+    "no_results": "No results for “{{ terms }}”. Try another word.",
+    "no_results_short": "No products found"
+  },
+  "products": {
+    "add_to_cart": "Add to cart",
+    "sold_out": "Sold out",
+    "unavailable": "Unavailable",
+    "sale": "Sale",
+    "in_stock": "In stock",
+    "from_price": "From {{ price }}",
+    "regular_price": "Regular price",
+    "quantity": "Quantity",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "gallery": "Product images",
+    "show_image": "Show image {{ number }}",
+    "you_may_also_like": "You may also like"
+  },
+  "collections": {
+    "count": {
+      "zero": "No products",
+      "one": "1 product",
+      "other": "{{ count }} products"
+    },
+    "sort_by": "Sort by",
+    "apply": "Apply",
+    "from": "From",
+    "to": "To",
+    "empty": "No products here yet.",
+    "browse_all": "Browse all products",
+    "all_title": "Collections",
+    "none": "No collections yet."
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty",
+    "continue": "Continue shopping",
+    "subtotal": "Subtotal",
+    "taxes_note": "Delivery and discounts are calculated at checkout.",
+    "checkout": "Check out",
+    "view_cart": "View cart",
+    "update": "Update cart",
+    "remove": "Remove",
+    "quantity": "Quantity",
+    "quantity_for": "Quantity for {{ title }}",
+    "increase": "Increase quantity for {{ title }}",
+    "decrease": "Decrease quantity for {{ title }}",
+    "added": "Added to your cart",
+    "error": "Couldn't add this item. Please try again."
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{ number }}"
+  },
+  "sections": {
+    "view_all": "View all",
+    "announcement": {
+      "label": "Announcement"
+    },
+    "video": {
+      "play": "Play video {{ title }}"
+    }
+  },
+  "blogs": {
+    "empty": "No posts yet.",
+    "back": "Back to the blog"
+  }
+}

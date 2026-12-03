@@ -1,0 +1,12 @@
+{%- comment -%} Collection card. Params: collection, style ('below' | 'overlay'), sizes. Falls back to the first product's photo. {%- endcomment -%}
+{%- assign card_image = collection.image | default: collection.featured_image -%}
+{%- if card_image == blank and collection.products.size > 0 -%}
+  {%- assign first_product = collection.products | first -%}
+  {%- assign card_image = first_product.featured_media.preview_image | default: first_product.featured_image -%}
+{%- endif -%}
+<a class="collection-card collection-card--{{ style | default: 'below' }} reveal" href="{{ collection.url }}">
+  <div class="media" style="--ratio: {{ ratio | default: '4 / 5' }}">
+    {%- if card_image != blank -%}{%- render 'image', image: card_image, alt: collection.title, sizes: sizes -%}{%- endif -%}
+  </div>
+  <h3 class="collection-card__title">{{ collection.title | escape }}{% unless style == 'overlay' %}{% render 'icon', name: 'arrow', class: 'icon--forward' %}{% endunless %}</h3>
+</a>

@@ -1,0 +1,147 @@
+{
+  "sections": {
+    "hero": {
+      "type": "image-banner",
+      "settings": {
+        "height": "large",
+        "overlay": 30,
+        "eyebrow": "New collection",
+        "heading": "Made for everyday",
+        "text": "<p>Discover pieces you'll reach for again and again.</p>",
+        "button_label": "Shop now",
+        "button_label_2": "Browse collections",
+        "vertical": "bottom",
+        "horizontal": "start"
+      }
+    },
+    "categories": {
+      "type": "collection-list",
+      "settings": {
+        "heading": "Shop by category",
+        "columns": 3,
+        "columns_mobile": 2,
+        "card_style": "below",
+        "ratio": "4 / 5",
+        "show_view_all": true
+      }
+    },
+    "featured": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "New arrivals",
+        "products_to_show": 8,
+        "columns": 4,
+        "show_view_all": true
+      }
+    },
+    "story": {
+      "type": "image-with-text",
+      "settings": {
+        "eyebrow": "Crafted with care",
+        "heading": "Quality you can feel",
+        "text": "<p>Pair a photo with a short story about your products, materials or how you work.</p>",
+        "button_label": "Shop the collection",
+        "layout": "image_start",
+        "ratio": "4 / 5"
+      }
+    },
+    "best": {
+      "type": "featured-products",
+      "settings": {
+        "heading": "Best sellers",
+        "columns": 4,
+        "align": "start"
+      }
+    },
+    "promises": {
+      "type": "multicolumn",
+      "blocks": {
+        "c1": {
+          "type": "column",
+          "settings": {
+            "symbol": "truck",
+            "title": "Fast delivery",
+            "text": "<p>Orders ship quickly, with tracking on every order.</p>"
+          }
+        },
+        "c2": {
+          "type": "column",
+          "settings": {
+            "symbol": "return",
+            "title": "Easy returns",
+            "text": "<p>Changed your mind? Returns are simple.</p>"
+          }
+        },
+        "c3": {
+          "type": "column",
+          "settings": {
+            "symbol": "shield",
+            "title": "Secure checkout",
+            "text": "<p>Pay online or cash on delivery.</p>"
+          }
+        },
+        "c4": {
+          "type": "column",
+          "settings": {
+            "symbol": "chat",
+            "title": "Here to help",
+            "text": "<p>Questions? Our team answers fast.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "c1",
+        "c2",
+        "c3",
+        "c4"
+      ],
+      "settings": {
+        "align": "center",
+        "surface": true
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "How long does delivery take?",
+            "answer": "<p>Most orders arrive within 2–5 working days.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "Can I return an item?",
+            "answer": "<p>Yes. Contact us within 14 days of delivery and we'll arrange it.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "Which payment methods do you accept?",
+            "answer": "<p>Cards, wallets and cash on delivery, depending on your area.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3"
+      ],
+      "settings": {
+        "heading": "Questions, answered"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "categories",
+    "featured",
+    "story",
+    "best",
+    "promises",
+    "faq"
+  ]
+}

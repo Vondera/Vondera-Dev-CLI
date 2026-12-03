@@ -1,0 +1,18 @@
+{%- comment -%} Product or variant price. Params: product, variant (optional). {%- endcomment -%}
+{%- assign target = variant | default: product.selected_or_first_available_variant -%}
+{%- assign current = target.price | default: product.price -%}
+{%- assign compare = target.compare_at_price | default: product.compare_at_price -%}
+{%- assign on_sale = false -%}
+{%- if compare and compare > current -%}{%- assign on_sale = true -%}{%- endif -%}
+<div class="price{% if on_sale %} price--sale{% endif %}">
+  {%- if product.price_varies and variant == blank -%}
+    {%- capture min_price -%}{{ product.price_min | money }}{%- endcapture -%}
+    <span class="price__current">{{ 'products.from_price' | t: price: min_price }}</span>
+  {%- else -%}
+    <span class="price__current">{{ current | money }}</span>
+  {%- endif -%}
+  {%- if on_sale -%}
+    <span class="visually-hidden">{{ 'products.regular_price' | t }}</span>
+    <s class="price__compare">{{ compare | money }}</s>
+  {%- endif -%}
+</div>

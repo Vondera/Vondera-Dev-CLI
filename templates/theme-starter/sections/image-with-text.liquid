@@ -1,0 +1,36 @@
+<section class="section{% if section.settings.surface %} section--surface{% endif %}" style="{% render 'section-spacing', section: section %}">
+  <div class="page-width image-text{% if section.settings.photo == blank %} image-text--no-media{% endif %}{% if section.settings.layout == 'image_end' %} image-text--media-end{% endif %}">
+    {%- if section.settings.photo != blank -%}
+      <div class="image-text__media media reveal" style="--ratio: {{ section.settings.ratio }}">
+        {%- render 'image', image: section.settings.photo, alt: section.settings.image_alt, sizes: '(min-width: 750px) 50vw, 100vw' -%}
+      </div>
+    {%- endif -%}
+    <div class="image-text__content reveal">
+      {%- if section.settings.eyebrow != blank -%}<p class="eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      {%- if section.settings.heading != blank -%}<h2>{{ section.settings.heading | escape }}</h2>{%- endif -%}
+      {%- if section.settings.text != blank -%}<div class="rte">{{ section.settings.text }}</div>{%- endif -%}
+      {%- if section.settings.button_label != blank -%}<a class="button" href="{{ section.settings.button_link | default: routes.all_products_collection_url }}">{{ section.settings.button_label | escape }}</a>{%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Image with text",
+  "settings": [
+    { "type": "image_picker", "id": "photo", "label": "Image" },
+    { "type": "text", "id": "image_alt", "label": "Image description" },
+    { "type": "select", "id": "layout", "label": "Image position", "default": "image_start", "options": [{ "value": "image_start", "label": "Image first" }, { "value": "image_end", "label": "Image second" }] },
+    { "type": "select", "id": "ratio", "label": "Image shape", "default": "4 / 5", "options": [{ "value": "1 / 1", "label": "Square" }, { "value": "4 / 5", "label": "Portrait" }, { "value": "4 / 3", "label": "Landscape" }] },
+    { "type": "text", "id": "eyebrow", "label": "Small heading", "default": "Crafted with care" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Quality you can feel" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Pair a photo with a short story about your products, materials or how you work.</p>" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Learn more" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "checkbox", "id": "surface", "label": "Tinted background", "default": false },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 }
+  ],
+  "presets": [{ "name": "Image with text" }]
+}
+{% endschema %}

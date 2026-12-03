@@ -30,5 +30,6 @@ export async function api(config, apiPath, { method = 'GET', body, fetchImpl = f
   );
   error.status = response.status;
   error.code = code;
+  error.data = json?.data;
   throw error;
 }

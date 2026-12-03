@@ -1,0 +1,15 @@
+{%- if article -%}
+<article class="section">
+  <div class="page-width article">
+    <p class="muted text-center" style="margin:0 0 .5rem">{{ article.published_at | date: '%B %d, %Y' }}{% if article.author != blank %} · {{ article.author | escape }}{% endif %}</p>
+    <h1 class="text-center">{{ article.title | escape }}</h1>
+    {%- if article.image != blank -%}<div class="article__media media">{%- render 'image', image: article.image, alt: article.title, loading: 'eager' -%}</div>{%- endif -%}
+    <div class="rte">{{ article.content }}</div>
+    <p style="margin-block-start:3rem"><a href="{{ blog.url | default: '/blogs' }}"><span style="display:inline-flex;gap:.375rem;align-items:center">{% render 'icon', name: 'arrow', class: 'icon--back' %}{{ 'blogs.back' | t }}</span></a></p>
+  </div>
+</article>
+{%- endif -%}
+
+{% schema %}
+{ "name": "Blog post", "settings": [] }
+{% endschema %}

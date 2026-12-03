@@ -13,6 +13,7 @@ import { COMMAND_HELP, helpFor } from '../src/help.js';
 import { readProject } from '../src/project.js';
 import * as release from '../src/release.js';
 import * as sync from '../src/sync.js';
+import * as theme from '../src/theme.js';
 import { trigger } from '../src/trigger.js';
 
 const { version } = createRequire(import.meta.url)('../package.json');
@@ -27,6 +28,7 @@ const parse = () => parseArgs({
   allowPositionals: true,
   options: {
     app: { type: 'string' },
+    theme: { type: 'string' },
     store: { type: 'string' },
     port: { type: 'string' },
     'tunnel-url': { type: 'string' },
@@ -133,6 +135,22 @@ async function main() {
       if (sub === 'submit') return release.submit(config, flags);
       if (sub === 'cancel' && arg) return release.cancel(config, flags, arg);
       return unknown(`release ${sub ?? ''}`);
+    case 'theme':
+      if (sub === 'init') return theme.init(config, flags, arg);
+      if (sub === 'check') return theme.check(config, flags);
+      if (sub === 'push') return theme.push(config, flags);
+      if (sub === 'list') return theme.list(config, flags);
+      if (sub === 'open') return theme.open(config, flags);
+      if (sub === 'submit') return theme.submit(config, flags, arg);
+      if (sub === 'preview') return theme.preview(config, flags);
+      if (sub === 'pull') return theme.pull(config, flags, arg);
+      if (sub === 'package') return theme.packageTheme(config, flags, arg);
+      if (sub === 'dev') {
+        const session = await theme.dev(config, flags);
+        process.on('SIGINT', () => (session.close(), process.exit(0)));
+        return new Promise(() => {}); // run until stopped
+      }
+      return unknown(`theme ${sub ?? ''}`);
     default:
       return unknown(command);
   }

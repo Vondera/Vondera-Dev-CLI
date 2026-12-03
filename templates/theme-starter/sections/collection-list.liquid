@@ -1,0 +1,38 @@
+{%- assign picked = section.settings.collections -%}
+{%- if picked != blank and picked.size > 0 -%}
+  <section class="section{% if section.settings.surface %} section--surface{% endif %}" style="{% render 'section-spacing', section: section %}">
+    <div class="page-width">
+      {%- if section.settings.heading != blank -%}
+        <div class="section-header{% if section.settings.align == 'center' %} section-header--center{% endif %}">
+          <h2>{{ section.settings.heading | escape }}</h2>
+          {%- if section.settings.show_view_all -%}<a class="button button--secondary" href="{{ routes.collections_url }}">{{ 'sections.view_all' | t }}</a>{%- endif -%}
+        </div>
+      {%- endif -%}
+      <ul class="grid" role="list" style="--cols-desktop: {{ section.settings.columns }}; --cols-tablet: {{ section.settings.columns | at_most: 3 }}; --cols-mobile: {{ section.settings.columns_mobile }}; list-style:none; margin:0; padding:0">
+        {%- for collection in picked -%}
+          <li>{%- render 'collection-card', collection: collection, style: section.settings.card_style, ratio: section.settings.ratio, sizes: '(min-width: 990px) 33vw, 50vw' -%}</li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Collection list",
+  "settings": [
+    { "type": "collection_list", "id": "collections", "label": "Collections", "limit": 12 },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by category" },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 6, "step": 1, "default": 3 },
+    { "type": "range", "id": "columns_mobile", "label": "Columns on phones", "min": 1, "max": 2, "step": 1, "default": 2 },
+    { "type": "select", "id": "card_style", "label": "Title position", "default": "below", "options": [{ "value": "below", "label": "Below the image" }, { "value": "overlay", "label": "On the image" }] },
+    { "type": "select", "id": "ratio", "label": "Image shape", "default": "4 / 5", "options": [{ "value": "1 / 1", "label": "Square" }, { "value": "4 / 5", "label": "Portrait" }, { "value": "4 / 3", "label": "Landscape" }] },
+    { "type": "checkbox", "id": "show_view_all", "label": "Show \"View all\" button", "default": false },
+    { "type": "select", "id": "align", "label": "Heading alignment", "default": "start", "options": [{ "value": "start", "label": "Start" }, { "value": "center", "label": "Center" }] },
+    { "type": "checkbox", "id": "surface", "label": "Tinted background", "default": false },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 }
+  ],
+  "presets": [{ "name": "Collection list" }]
+}
+{% endschema %}

@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "main": { "type": "main-product", "blocks": {
+      "title": { "type": "title", "settings": {} },
+      "price": { "type": "price", "settings": {} },
+      "variants": { "type": "variant_picker", "settings": {} },
+      "buy": { "type": "buy_buttons", "settings": { "show_quantity": true } },
+      "stock": { "type": "stock", "settings": {} },
+      "description": { "type": "description", "settings": {} },
+      "delivery": { "type": "collapsible_tab", "settings": { "heading": "Delivery and returns", "content": "<p>Most orders arrive within 2–5 working days. Returns are accepted within 14 days of delivery.</p>" } }
+    }, "block_order": ["title", "price", "variants", "buy", "stock", "description", "delivery"], "settings": { "media_ratio": "1 / 1", "media_fit": "cover", "sticky_info": true } },
+    "related": { "type": "product-recommendations", "settings": { "heading": "You may also like", "limit": 4 } }
+  },
+  "order": ["main", "related"]
+}

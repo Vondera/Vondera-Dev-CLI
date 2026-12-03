@@ -1,0 +1,67 @@
+<footer class="footer" style="{% if section.settings.color_background != blank %}--footer-bg: {{ section.settings.color_background }};{% endif %}{% if section.settings.color_text != blank %}--footer-text: {{ section.settings.color_text }};{% endif %}">
+  <div class="page-width">
+    {%- if section.blocks.size > 0 -%}
+      <div class="footer__blocks">
+        {%- for block in section.blocks -%}
+          <div class="footer__block" data-block-id="{{ block.id }}">
+            {%- case block.type -%}
+              {%- when 'menu' -%}
+                {%- assign footer_menu = linklists[block.settings.menu] -%}
+                {%- if block.settings.heading != blank -%}<h2>{{ block.settings.heading | escape }}</h2>{%- endif -%}
+                <ul class="footer__links">
+                  {%- for link in footer_menu.links -%}<li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>{%- endfor -%}
+                </ul>
+              {%- when 'text' -%}
+                {%- if block.settings.heading != blank -%}<h2>{{ block.settings.heading | escape }}</h2>{%- endif -%}
+                <div class="rte">{{ block.settings.text }}</div>
+              {%- when 'social' -%}
+                {%- capture social_links -%}{%- render 'social-links' -%}{%- endcapture -%}
+                {%- if social_links != blank -%}
+                  {%- if block.settings.heading != blank -%}<h2>{{ block.settings.heading | escape }}</h2>{%- endif -%}
+                  {{ social_links }}
+                {%- endif -%}
+            {%- endcase -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+    <div class="footer__bottom">
+      <p style="margin:0">&copy; {{ 'now' | date: '%Y' }} {{ shop.name | escape }}{% if section.settings.copyright != blank %} · {{ section.settings.copyright | escape }}{% endif %}</p>
+      {%- if section.settings.show_social -%}{%- render 'social-links' -%}{%- endif -%}
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "class": "section-footer",
+  "max_blocks": 6,
+  "settings": [
+    { "type": "text", "id": "copyright", "label": "Copyright note" },
+    { "type": "checkbox", "id": "show_social", "label": "Show social icons", "default": true, "info": "Links come from Theme settings › Social media, or the store's social links." },
+    { "type": "color", "id": "color_background", "label": "Background" },
+    { "type": "color", "id": "color_text", "label": "Text" }
+  ],
+  "blocks": [
+    {
+      "type": "menu", "name": "Menu",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Shop" },
+        { "type": "text", "id": "menu", "label": "Menu handle", "default": "footer" }
+      ]
+    },
+    {
+      "type": "text", "name": "Text",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "About us" },
+        { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Tell customers about your store and what makes it different.</p>" }
+      ]
+    },
+    {
+      "type": "social", "name": "Social icons", "limit": 1,
+      "settings": [{ "type": "text", "id": "heading", "label": "Heading", "default": "Follow us" }]
+    }
+  ]
+}
+{% endschema %}

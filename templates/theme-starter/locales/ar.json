@@ -1,0 +1,97 @@
+{
+  "general": {
+    "close": "إغلاق",
+    "not_found_title": "الصفحة غير موجودة",
+    "not_found_text": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها."
+  },
+  "accessibility": {
+    "skip_to_content": "انتقل إلى المحتوى"
+  },
+  "header": {
+    "menu": "القائمة",
+    "main_menu": "القائمة الرئيسية",
+    "search": "بحث",
+    "account": "الحساب",
+    "cart": "السلة",
+    "view_all": "كل {{ title }}",
+    "language": "اللغة"
+  },
+  "search": {
+    "title": "بحث",
+    "label": "ابحث في المتجر",
+    "placeholder": "ابحث عن منتجات",
+    "submit": "بحث",
+    "results_for": {
+      "one": "نتيجة واحدة لـ «{{ terms }}»",
+      "other": "{{ count }} نتيجة لـ «{{ terms }}»"
+    },
+    "no_results": "لا توجد نتائج لـ «{{ terms }}». جرّب كلمة أخرى.",
+    "no_results_short": "لا توجد منتجات"
+  },
+  "products": {
+    "add_to_cart": "أضف إلى السلة",
+    "sold_out": "نفدت الكمية",
+    "unavailable": "غير متاح",
+    "sale": "تخفيض",
+    "in_stock": "متوفر",
+    "from_price": "من {{ price }}",
+    "regular_price": "السعر الأصلي",
+    "quantity": "الكمية",
+    "increase": "زيادة الكمية",
+    "decrease": "تقليل الكمية",
+    "gallery": "صور المنتج",
+    "show_image": "عرض الصورة {{ number }}",
+    "you_may_also_like": "قد يعجبك أيضاً"
+  },
+  "collections": {
+    "count": {
+      "zero": "لا توجد منتجات",
+      "one": "منتج واحد",
+      "other": "{{ count }} منتج"
+    },
+    "sort_by": "ترتيب حسب",
+    "apply": "تطبيق",
+    "from": "من",
+    "to": "إلى",
+    "empty": "لا توجد منتجات هنا بعد.",
+    "browse_all": "تصفح كل المنتجات",
+    "all_title": "الأقسام",
+    "none": "لا توجد أقسام بعد."
+  },
+  "cart": {
+    "title": "سلة التسوق",
+    "empty": "سلتك فارغة",
+    "continue": "متابعة التسوق",
+    "subtotal": "المجموع الفرعي",
+    "taxes_note": "يتم احتساب التوصيل والخصومات عند الدفع.",
+    "checkout": "إتمام الطلب",
+    "view_cart": "عرض السلة",
+    "update": "تحديث السلة",
+    "remove": "إزالة",
+    "quantity": "الكمية",
+    "quantity_for": "الكمية لـ {{ title }}",
+    "increase": "زيادة كمية {{ title }}",
+    "decrease": "تقليل كمية {{ title }}",
+    "added": "تمت الإضافة إلى سلتك",
+    "error": "تعذّرت إضافة المنتج. حاول مرة أخرى."
+  },
+  "pagination": {
+    "label": "التنقل بين الصفحات",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "page": "صفحة {{ number }}"
+  },
+  "sections": {
+    "view_all": "عرض الكل",
+    "announcement": {
+      "label": "إعلان"
+    },
+    "video": {
+      "play": "تشغيل الفيديو {{ title }}"
+    }
+  },
+  "blogs": {
+    "empty": "لا توجد مقالات بعد.",
+    "back": "العودة إلى المدونة"
+  }
+}

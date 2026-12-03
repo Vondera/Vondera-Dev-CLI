@@ -1,0 +1,23 @@
+<section class="section">
+  <div class="page-width">
+    <div class="section-header section-header--center"><h1>{{ blog.title | escape }}</h1></div>
+    {%- if blog.articles.size > 0 -%}
+      <ul class="grid" role="list" style="--cols-desktop: 3; --cols-mobile: 1; list-style:none; margin:0; padding:0">
+        {%- for article in blog.articles -%}
+          <li class="article-card reveal">
+            {%- if article.image != blank -%}<div class="article-card__media media">{%- render 'image', image: article.image, alt: article.title, sizes: '(min-width: 990px) 33vw, 100vw' -%}</div>{%- endif -%}
+            <p class="muted" style="margin:0;font-size:.875rem">{{ article.published_at | date: '%b %d, %Y' }}</p>
+            <h3><a href="{{ article.url }}">{{ article.title | escape }}</a></h3>
+            {%- if article.excerpt != blank -%}<p class="muted" style="margin:0">{{ article.excerpt | strip_html | truncate: 140 }}</p>{%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- else -%}
+      <div class="empty-state"><p class="h3">{{ 'blogs.empty' | t }}</p></div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{ "name": "Blog posts", "settings": [] }
+{% endschema %}

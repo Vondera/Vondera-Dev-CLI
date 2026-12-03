@@ -1,0 +1,50 @@
+{
+  "current": {
+    "color_background": "#ffffff",
+    "color_text": "#111827",
+    "color_muted": "#6b7280",
+    "color_surface": "#f5f5f4",
+    "color_border": "#e5e7eb",
+    "color_button": "#111827",
+    "color_button_text": "#ffffff",
+    "color_sale": "#b91c1c",
+    "color_announcement": "#111827",
+    "color_announcement_text": "#ffffff",
+    "heading_font": "Rubik",
+    "heading_weight": "600",
+    "heading_scale": 100,
+    "body_font": "IBM Plex Sans Arabic",
+    "page_width": 1280,
+    "radius": 8,
+    "button_radius": 8,
+    "card_ratio": "portrait",
+    "card_fit": "cover",
+    "card_second_image": true,
+    "cart_type": "drawer"
+  },
+  "presets": {
+    "Default": {
+      "color_background": "#ffffff",
+      "color_text": "#111827",
+      "color_muted": "#6b7280",
+      "color_surface": "#f5f5f4",
+      "color_border": "#e5e7eb",
+      "color_button": "#111827",
+      "color_button_text": "#ffffff",
+      "color_sale": "#b91c1c",
+      "color_announcement": "#111827",
+      "color_announcement_text": "#ffffff",
+      "heading_font": "Rubik",
+      "heading_weight": "600",
+      "heading_scale": 100,
+      "body_font": "IBM Plex Sans Arabic",
+      "page_width": 1280,
+      "radius": 8,
+      "button_radius": 8,
+      "card_ratio": "portrait",
+      "card_fit": "cover",
+      "card_second_image": true,
+      "cart_type": "drawer"
+    }
+  }
+}

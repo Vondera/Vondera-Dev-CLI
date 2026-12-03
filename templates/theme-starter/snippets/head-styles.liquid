@@ -1,0 +1,31 @@
+{%- comment -%}
+  Theme tokens from settings. Every font offered has Latin and Arabic glyphs.
+{%- endcomment -%}
+{%- assign heading_font = settings.heading_font | default: 'Rubik' -%}
+{%- assign body_font = settings.body_font | default: 'IBM Plex Sans Arabic' -%}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ heading_font | replace: ' ', '+' }}:wght@400;500;600;700{% if body_font != heading_font %}&family={{ body_font | replace: ' ', '+' }}:wght@400;500;600;700{% endif %}&display=swap">
+<style>
+  :root {
+    --color-bg: {{ settings.color_background | default: '#ffffff' }};
+    --color-text: {{ settings.color_text | default: '#111827' }};
+    --color-muted: {{ settings.color_muted | default: '#6b7280' }};
+    --color-surface: {{ settings.color_surface | default: '#f5f5f4' }};
+    --color-border: {{ settings.color_border | default: '#e5e7eb' }};
+    --color-button: {{ settings.color_button | default: '#111827' }};
+    --color-button-text: {{ settings.color_button_text | default: '#ffffff' }};
+    --color-sale: {{ settings.color_sale | default: '#b91c1c' }};
+    --color-announcement: {{ settings.color_announcement | default: '#111827' }};
+    --color-announcement-text: {{ settings.color_announcement_text | default: '#ffffff' }};
+    --font-heading: "{{ heading_font }}", system-ui, sans-serif;
+    --font-body: "{{ body_font }}", system-ui, sans-serif;
+    --font-heading-weight: {{ settings.heading_weight | default: 600 }};
+    --heading-scale: {{ settings.heading_scale | default: 100 | divided_by: 100.0 }};
+    --page-width: {{ settings.page_width | default: 1280 }}px;
+    --radius: {{ settings.radius | default: 8 }}px;
+    --radius-button: {{ settings.button_radius | default: 8 }}px;
+    --card-ratio: {% case settings.card_ratio %}{% when 'portrait' %}3 / 4{% when 'landscape' %}4 / 3{% else %}1 / 1{% endcase %};
+    --card-fit: {% if settings.card_fit == 'contain' %}contain{% else %}cover{% endif %};
+  }
+</style>

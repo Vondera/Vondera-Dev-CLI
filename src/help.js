@@ -32,6 +32,18 @@ Storefront extensions
   ext submit <name>         Submit an extension for review
   ext retire <name>         Stop an extension rendering everywhere
 
+Themes (vondera.theme.json)
+  theme init <folder>       Start a theme from Vondera's starter theme
+  theme dev                 Sync every save to your Test Flight store's development copy
+  theme check               Run the server's theme check and print the report
+  theme push                Upload the folder as a new draft version
+  theme list                Your themes, live versions and review status
+  theme open                Open the theme in the developer portal
+  theme preview             Print and open a preview link for your development copy
+  theme submit [version]    Submit a draft version for review
+  theme pull [version]      Download a stored version into the folder
+  theme package [file]      Zip the theme for upload in the portal
+
 Release
   release status            Checklist, unsubmitted changes and review requests
   release publish           Submit the first release for review
@@ -215,6 +227,45 @@ Examples
   vondera release update --notes "Adds products:write for stock sync"
   vondera release update --push -y --notes "Release from CI"
   vondera release cancel abc123`,
+
+  theme: `Usage: vondera theme <command> [options]
+
+Liquid themes (Shopify OS 2.0 layout). The folder's vondera.theme.json holds
+"theme_id" and "store_id" (a Test Flight store).
+
+  init <folder>       Copy Vondera's starter theme into a new folder, renamed
+                      (--name). It passes the check as is and handles RTL:
+                      <html dir> follows the store language, CSS uses logical
+                      properties (margin-inline-start, not margin-left)
+  dev                 Sync the folder to a development copy on your Test Flight
+                      store, then every saved or deleted file
+  check               Upload to the server's theme check and print the report
+  push                Upload the folder as a new draft version (shows the check)
+  list                Your themes with status and live version
+  open                Open the theme (or all themes) in the developer portal
+  preview             A fresh preview link (2 hours) for the development copy
+                      on your Test Flight store; --no-browser to only print it
+  submit [version]    Submit a draft for review (default: the newest version)
+  pull [version]      Write a stored version (default: the newest) into the
+                      folder; --yes overwrites local files that differ
+  package [file]      Zip the theme source (default: <theme_id>.zip) to upload
+                      in the portal
+
+Options
+  --theme <id>        The theme (default: "theme_id" in vondera.theme.json)
+  --store <id>        With dev, preview and init: the Test Flight store
+  --create            With push: create the theme first (--theme for its id)
+  --name <text>       With init and push --create: the theme's name
+  --notes <text>      With push and submit: what changed
+  -y, --yes           With pull: overwrite local files
+
+Examples
+  vondera theme init my-theme --store abc123
+  vondera theme push --create --theme aurora --name "Aurora"
+  vondera theme dev
+  vondera theme check
+  vondera theme submit --notes "Fixed mobile header"
+  vondera theme pull 3 --yes`,
 
   apps: `Usage: vondera apps
 

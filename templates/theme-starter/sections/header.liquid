@@ -1,0 +1,115 @@
+{%- assign menu = linklists[section.settings.menu] -%}
+{%- assign logo = section.settings.logo | default: shop.brand.logo -%}
+{%- assign show_account = false -%}
+{%- if section.settings.show_account and shop.customer_accounts_enabled -%}{%- assign show_account = true -%}{%- endif -%}
+<div class="header-wrapper{% if section.settings.sticky %} header-wrapper--sticky{% endif %}">
+  <header class="page-width header header--logo-{{ section.settings.logo_position }}" style="--logo-height: {{ section.settings.logo_height }}px">
+    <div class="header__start">
+      <button type="button" class="icon-button header__menu-toggle" data-open="MenuDrawer" aria-controls="MenuDrawer" aria-label="{{ 'header.menu' | t }}">
+        {%- render 'icon', name: 'menu' -%}
+      </button>
+      {%- if section.settings.logo_position == 'center' -%}
+        <nav class="header__nav" aria-label="{{ 'header.main_menu' | t }}">{%- render 'header-nav', menu: menu -%}</nav>
+      {%- endif -%}
+    </div>
+
+    {%- if template.name == 'index' -%}<h1 class="header__logo">{%- else -%}<div class="header__logo">{%- endif -%}
+      <a href="{{ routes.root_url }}">
+        {%- if logo != blank -%}
+          {%- render 'image', image: logo, alt: shop.name, sizes: '200px', loading: 'eager', widths: '200,400' -%}
+        {%- else -%}
+          {{ shop.name | escape }}
+        {%- endif -%}
+      </a>
+    {%- if template.name == 'index' -%}</h1>{%- else -%}</div>{%- endif -%}
+
+    {%- if section.settings.logo_position == 'left' -%}
+      <nav class="header__nav" aria-label="{{ 'header.main_menu' | t }}">{%- render 'header-nav', menu: menu -%}</nav>
+    {%- endif -%}
+
+    <div class="header__end">
+      <button type="button" class="icon-button" data-open="SearchModal" aria-controls="SearchModal" aria-label="{{ 'header.search' | t }}">
+        {%- render 'icon', name: 'search' -%}
+      </button>
+      {%- if section.settings.show_language and localization.available_languages.size > 1 -%}
+        {%- render 'language-switcher', id: 'HeaderLanguage', class: 'header__language' -%}
+      {%- endif -%}
+      {%- if show_account -%}
+        <a class="icon-button" href="{{ routes.account_url }}" aria-label="{{ 'header.account' | t }}">{%- render 'icon', name: 'account' -%}</a>
+      {%- endif -%}
+      <a class="icon-button" href="{{ routes.cart_url }}"{% if settings.cart_type == 'drawer' %} data-open="CartDrawer" aria-controls="CartDrawer"{% endif %} aria-label="{{ 'header.cart' | t }}">
+        {%- render 'icon', name: 'cart' -%}
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+    </div>
+  </header>
+</div>
+
+<div id="MenuDrawer" class="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="{{ 'header.menu' | t }}">
+  <button type="button" class="drawer__overlay" data-close tabindex="-1" aria-label="{{ 'general.close' | t }}"></button>
+  <div class="drawer__panel">
+    <div class="drawer__header">
+      <h2>{{ 'header.menu' | t }}</h2>
+      <button type="button" class="icon-button" data-close aria-label="{{ 'general.close' | t }}">{%- render 'icon', name: 'close' -%}</button>
+    </div>
+    <div class="drawer__body">
+      <ul class="mobile-nav">
+        {%- for link in menu.links -%}
+          <li>
+            {%- if link.links.size > 0 -%}
+              <details>
+                <summary>{{ link.title | escape }}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
+                <ul>
+                  <li><a href="{{ link.url }}">{{ 'header.view_all' | t: title: link.title }}</a></li>
+                  {%- for child in link.links -%}<li><a href="{{ child.url }}">{{ child.title | escape }}</a></li>{%- endfor -%}
+                </ul>
+              </details>
+            {%- else -%}
+              <a href="{{ link.url }}">{{ link.title | escape }}</a>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+        {%- if show_account -%}
+          <li><a href="{{ routes.account_url }}">{{ 'header.account' | t }}</a></li>
+        {%- endif -%}
+      </ul>
+      {%- if section.settings.show_language and localization.available_languages.size > 1 -%}
+        {%- render 'language-switcher', id: 'DrawerLanguage', class: 'mobile-nav__language' -%}
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+<div id="SearchModal" class="search-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="{{ 'header.search' | t }}">
+  <button type="button" class="search-modal__overlay" data-close tabindex="-1" aria-label="{{ 'general.close' | t }}"></button>
+  <div class="search-modal__panel">
+    <div class="page-width">
+      <form action="{{ routes.search_url }}" method="get" role="search" class="search-form" data-predictive-search>
+        <label for="SearchModalInput" class="visually-hidden">{{ 'search.label' | t }}</label>
+        <input id="SearchModalInput" class="input" type="search" name="q" placeholder="{{ 'search.placeholder' | t }}" autocomplete="off" data-autofocus>
+        <button type="submit" class="button">{{ 'search.submit' | t }}</button>
+        <button type="button" class="icon-button" data-close aria-label="{{ 'general.close' | t }}">{%- render 'icon', name: 'close' -%}</button>
+      </form>
+      <div class="predictive" data-predictive-results aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Header",
+  "class": "header-section",
+  "settings": [
+    { "type": "image_picker", "id": "logo", "label": "Logo image", "info": "Leave empty to use the store logo, or the store name when there is none." },
+    { "type": "range", "id": "logo_height", "label": "Logo height", "min": 24, "max": 96, "step": 4, "unit": "px", "default": 40 },
+    {
+      "type": "select", "id": "logo_position", "label": "Logo position", "default": "left",
+      "options": [{ "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }]
+    },
+    { "type": "text", "id": "menu", "label": "Menu handle", "default": "main-menu", "info": "The handle of a menu from Online store › Menus." },
+    { "type": "checkbox", "id": "sticky", "label": "Stick to the top while scrolling", "default": true },
+    { "type": "checkbox", "id": "show_account", "label": "Show account link", "default": true, "info": "Hidden when customer accounts are turned off for the store." },
+    { "type": "checkbox", "id": "show_language", "label": "Show language selector", "default": true, "info": "Shown when the store sells in more than one language." }
+  ]
+}
+{% endschema %}

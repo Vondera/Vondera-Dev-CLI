@@ -1,0 +1,14 @@
+{%- comment -%}
+  Language selector: Shopify's localization form. The engine sets the visitor's language and reloads.
+  Params: id (unique per page), class.
+{%- endcomment -%}
+{%- form 'localization', class: class -%}
+  <label for="{{ id }}" class="visually-hidden">{{ 'header.language' | t }}</label>
+  <select id="{{ id }}" name="language_code" class="language-select">
+    {%- for language in localization.available_languages -%}
+      <option value="{{ language.iso_code }}" lang="{{ language.iso_code }}"{% if language.iso_code == localization.language.iso_code %} selected{% endif %}>{{ language.endonym_name }}</option>
+    {%- endfor -%}
+  </select>
+  <input type="hidden" name="return_to" value="{{ request.path | default: '/' }}">
+  <noscript><button type="submit" class="button button--secondary">{{ 'header.language' | t }}</button></noscript>
+{%- endform -%}

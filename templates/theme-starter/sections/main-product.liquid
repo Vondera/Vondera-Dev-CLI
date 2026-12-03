@@ -1,0 +1,131 @@
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+{%- assign gallery = product.media -%}
+<section class="section" style="--section-pt: 2rem;">
+  <div class="page-width product" data-product>
+    <div class="gallery" style="--gallery-ratio: {{ section.settings.media_ratio }}">
+      {%- assign main_image = current_variant.image | default: product.featured_media.preview_image | default: product.featured_image -%}
+      <div class="gallery__main media{% if section.settings.media_fit == 'contain' %} media--contain{% endif %}" data-gallery-main>
+        {%- if main_image != blank -%}
+          {%- render 'image', image: main_image, alt: product.title, sizes: '(min-width: 990px) 55vw, 100vw', loading: 'eager', widths: '540,720,960,1200,1600' -%}
+        {%- endif -%}
+      </div>
+      {%- if gallery.size > 1 -%}
+        <div class="gallery__thumbs" role="list" aria-label="{{ 'products.gallery' | t }}">
+          {%- for media in gallery -%}
+            {%- assign full = media.preview_image | image_url: width: 1200 -%}
+            <button type="button" class="gallery__thumb" role="listitem" data-gallery-thumb data-src="{{ full }}" data-alt="{{ media.alt | default: product.title | escape }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{{ 'products.show_image' | t: number: forloop.index }}">
+              <span class="media">{%- render 'image', image: media.preview_image, alt: '', sizes: '72px', widths: '144,216' -%}</span>
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="product__info{% if section.settings.sticky_info %} product__info--sticky{% endif %}">
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when 'title' -%}
+            <h1 class="product__title" data-block-id="{{ block.id }}">{{ product.title | escape }}</h1>
+          {%- when 'price' -%}
+            <div class="product__price" data-price data-block-id="{{ block.id }}">{%- render 'price', product: product, variant: current_variant -%}</div>
+          {%- when 'variant_picker' -%}
+            {%- unless product.has_only_default_variant or product.variants.size == 1 -%}
+              <div data-variant-picker data-block-id="{{ block.id }}" style="display:grid;gap:1.25rem">
+                {%- for option in product.options_with_values -%}
+                  {%- assign option_index = forloop.index0 -%}
+                  <fieldset class="option" data-option-index="{{ option_index }}">
+                    <legend>{{ option.name | escape }}</legend>
+                    <div class="option__values">
+                      {%- for value in option.values -%}
+                        <label class="option__value">
+                          <input type="radio" name="option-{{ section.id }}-{{ option_index }}" value="{{ value | escape }}"{% if option.selected_value == value %} checked{% endif %}>
+                          <span>{{ value | escape }}</span>
+                        </label>
+                      {%- endfor -%}
+                    </div>
+                  </fieldset>
+                {%- endfor -%}
+              </div>
+            {%- endunless -%}
+          {%- when 'buy_buttons' -%}
+            <div data-product-form data-block-id="{{ block.id }}">
+              {%- form 'product', product -%}
+                <input type="hidden" name="id" value="{{ current_variant.id }}">
+                <div class="product__buttons">
+                  {%- if block.settings.show_quantity -%}
+                    <div class="field">
+                      <label for="Quantity-{{ section.id }}">{{ 'products.quantity' | t }}</label>
+                      <div class="quantity">
+                        <button type="button" data-qty-step="-1" aria-label="{{ 'products.decrease' | t }}">{% render 'icon', name: 'minus' %}</button>
+                        <input id="Quantity-{{ section.id }}" type="number" name="quantity" value="1" min="1" inputmode="numeric">
+                        <button type="button" data-qty-step="1" aria-label="{{ 'products.increase' | t }}">{% render 'icon', name: 'plus' %}</button>
+                      </div>
+                    </div>
+                  {%- endif -%}
+                  <button type="submit" name="add" class="button button--full" data-add-button{% unless current_variant.available %} disabled{% endunless %}>
+                    <span data-label>{%- if current_variant.available -%}{{ 'products.add_to_cart' | t }}{%- else -%}{{ 'products.sold_out' | t }}{%- endif -%}</span>
+                  </button>
+                  {%- if current_variant.available -%}{{ form | payment_button }}{%- else -%}{{ form | payment_button | replace: 'class="shopify-payment-button"', 'class="shopify-payment-button" hidden' }}{%- endif -%}
+                  <p class="form-message form-message--error" data-form-message role="alert" hidden></p>
+                </div>
+              {%- endform -%}
+            </div>
+          {%- when 'stock' -%}
+            <p class="product__stock{% unless current_variant.available %} product__stock--out{% endunless %}" data-stock data-in="{{ 'products.in_stock' | t }}" data-out="{{ 'products.sold_out' | t }}" data-block-id="{{ block.id }}">
+              {%- if current_variant.available -%}{{ 'products.in_stock' | t }}{%- else -%}{{ 'products.sold_out' | t }}{%- endif -%}
+            </p>
+          {%- when 'description' -%}
+            {%- if product.description != blank -%}<div class="rte" data-block-id="{{ block.id }}">{{ product.description }}</div>{%- endif -%}
+          {%- when 'text' -%}
+            {%- if block.settings.text != blank -%}<div class="rte muted" data-block-id="{{ block.id }}">{{ block.settings.text }}</div>{%- endif -%}
+          {%- when 'collapsible_tab' -%}
+            {%- if block.settings.heading != blank and block.settings.content != blank -%}
+              <div class="accordion" data-block-id="{{ block.id }}">
+                <details{% if block.settings.open %} open{% endif %}>
+                  <summary>{{ block.settings.heading | escape }}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
+                  <div class="accordion__content rte">{{ block.settings.content }}</div>
+                </details>
+              </div>
+            {%- endif -%}
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+
+    {%- unless product.has_only_default_variant or product.variants.size == 1 -%}
+      <script type="application/json" data-variants>[
+        {%- for v in product.variants -%}
+          {%- capture price_html -%}{%- render 'price', product: product, variant: v -%}{%- endcapture -%}
+          {"id":{{ v.id | json }},"available":{{ v.available | json }},"options":{{ v.options | json }},"price_html":{{ price_html | strip | json }},"image":{% if v.image %}{{ v.image | image_url: width: 1200 | json }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]</script>
+    {%- endunless -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Product information",
+  "settings": [
+    { "type": "select", "id": "media_ratio", "label": "Image shape", "default": "1 / 1", "options": [{ "value": "1 / 1", "label": "Square" }, { "value": "3 / 4", "label": "Portrait" }, { "value": "4 / 3", "label": "Landscape" }] },
+    { "type": "select", "id": "media_fit", "label": "Image fit", "default": "cover", "options": [{ "value": "cover", "label": "Fill the frame" }, { "value": "contain", "label": "Show the whole image" }] },
+    { "type": "checkbox", "id": "sticky_info", "label": "Keep details in view while scrolling", "default": true }
+  ],
+  "blocks": [
+    { "type": "title", "name": "Title", "limit": 1, "settings": [] },
+    { "type": "price", "name": "Price", "limit": 1, "settings": [] },
+    { "type": "variant_picker", "name": "Variant picker", "limit": 1, "settings": [] },
+    { "type": "buy_buttons", "name": "Buy buttons", "limit": 1, "settings": [{ "type": "checkbox", "id": "show_quantity", "label": "Show quantity selector", "default": true }] },
+    { "type": "stock", "name": "Stock status", "limit": 1, "settings": [] },
+    { "type": "description", "name": "Description", "limit": 1, "settings": [] },
+    { "type": "text", "name": "Text", "settings": [{ "type": "richtext", "id": "text", "label": "Text", "default": "<p>Add a note, like delivery times or care instructions.</p>" }] },
+    {
+      "type": "collapsible_tab", "name": "Collapsible tab",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Delivery and returns" },
+        { "type": "richtext", "id": "content", "label": "Content", "default": "<p>Explain delivery times, costs and how returns work.</p>" },
+        { "type": "checkbox", "id": "open", "label": "Open by default", "default": false }
+      ]
+    }
+  ]
+}
+{% endschema %}

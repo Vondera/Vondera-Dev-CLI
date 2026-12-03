@@ -1,0 +1,18 @@
+{
+  "type": "footer",
+  "name": "Footer group",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "blocks": {
+        "about": { "type": "text", "settings": { "heading": "About us", "text": "<p>Quality products, fast delivery and friendly support.</p>" } },
+        "shop": { "type": "menu", "settings": { "heading": "Shop", "menu": "main-menu" } },
+        "help": { "type": "menu", "settings": { "heading": "Help", "menu": "footer" } },
+        "social": { "type": "social", "settings": { "heading": "Follow us" } }
+      },
+      "block_order": ["about", "shop", "help", "social"],
+      "settings": { "show_social": false }
+    }
+  },
+  "order": ["footer"]
+}
