@@ -2,7 +2,11 @@
   "general": {
     "close": "إغلاق",
     "not_found_title": "الصفحة غير موجودة",
-    "not_found_text": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها."
+    "not_found_text": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "password": {
+      "label": "كلمة مرور المتجر",
+      "submit": "دخول"
+    }
   },
   "accessibility": {
     "skip_to_content": "انتقل إلى المحتوى"

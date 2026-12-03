@@ -77,47 +77,13 @@
     "settings": [
       {
         "type": "paragraph",
-        "content": "Every font here supports both English and Arabic."
+        "content": "Fonts come from Vondera's font library. For Arabic pages pick one with Arabic letters: Cairo, Tajawal, Almarai, IBM Plex Sans Arabic, El Messiri, Changa or Thmanyah Sans."
       },
       {
-        "type": "select",
+        "type": "font_picker",
         "id": "heading_font",
         "label": "Headings",
-        "default": "Rubik",
-        "options": [
-          {
-            "value": "Rubik",
-            "label": "Rubik"
-          },
-          {
-            "value": "IBM Plex Sans Arabic",
-            "label": "IBM Plex Sans Arabic"
-          },
-          {
-            "value": "Cairo",
-            "label": "Cairo"
-          },
-          {
-            "value": "Tajawal",
-            "label": "Tajawal"
-          },
-          {
-            "value": "Almarai",
-            "label": "Almarai"
-          },
-          {
-            "value": "Noto Sans Arabic",
-            "label": "Noto Sans Arabic"
-          },
-          {
-            "value": "Readex Pro",
-            "label": "Readex Pro"
-          },
-          {
-            "value": "El Messiri",
-            "label": "El Messiri"
-          }
-        ]
+        "default": "cairo_n6"
       },
       {
         "type": "select",
@@ -154,44 +120,10 @@
         "default": 100
       },
       {
-        "type": "select",
+        "type": "font_picker",
         "id": "body_font",
         "label": "Body",
-        "default": "IBM Plex Sans Arabic",
-        "options": [
-          {
-            "value": "Rubik",
-            "label": "Rubik"
-          },
-          {
-            "value": "IBM Plex Sans Arabic",
-            "label": "IBM Plex Sans Arabic"
-          },
-          {
-            "value": "Cairo",
-            "label": "Cairo"
-          },
-          {
-            "value": "Tajawal",
-            "label": "Tajawal"
-          },
-          {
-            "value": "Almarai",
-            "label": "Almarai"
-          },
-          {
-            "value": "Noto Sans Arabic",
-            "label": "Noto Sans Arabic"
-          },
-          {
-            "value": "Readex Pro",
-            "label": "Readex Pro"
-          },
-          {
-            "value": "El Messiri",
-            "label": "El Messiri"
-          }
-        ]
+        "default": "ibm_plex_sans_arabic_n4"
       }
     ]
   },

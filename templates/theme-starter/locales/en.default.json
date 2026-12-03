@@ -2,7 +2,11 @@
   "general": {
     "close": "Close",
     "not_found_title": "Page not found",
-    "not_found_text": "The page you're looking for doesn't exist or has moved."
+    "not_found_text": "The page you're looking for doesn't exist or has moved.",
+    "password": {
+      "label": "Store password",
+      "submit": "Enter"
+    }
   },
   "accessibility": {
     "skip_to_content": "Skip to content"

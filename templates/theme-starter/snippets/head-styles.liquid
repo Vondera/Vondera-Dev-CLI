@@ -1,11 +1,8 @@
 {%- comment -%}
-  Theme tokens from settings. Every font offered has Latin and Arabic glyphs.
+  Theme tokens from settings. Fonts are Vondera font objects; the platform loads their files in content_for_header.
 {%- endcomment -%}
-{%- assign heading_font = settings.heading_font | default: 'Rubik' -%}
-{%- assign body_font = settings.body_font | default: 'IBM Plex Sans Arabic' -%}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ heading_font | replace: ' ', '+' }}:wght@400;500;600;700{% if body_font != heading_font %}&family={{ body_font | replace: ' ', '+' }}:wght@400;500;600;700{% endif %}&display=swap">
+{%- assign heading_font = settings.heading_font -%}
+{%- assign body_font = settings.body_font -%}
 <style>
   :root {
     --color-bg: {{ settings.color_background | default: '#ffffff' }};
@@ -18,8 +15,8 @@
     --color-sale: {{ settings.color_sale | default: '#b91c1c' }};
     --color-announcement: {{ settings.color_announcement | default: '#111827' }};
     --color-announcement-text: {{ settings.color_announcement_text | default: '#ffffff' }};
-    --font-heading: "{{ heading_font }}", system-ui, sans-serif;
-    --font-body: "{{ body_font }}", system-ui, sans-serif;
+    --font-heading: {{ heading_font.family | default: 'Cairo' }}, system-ui, {{ heading_font.fallback_families | default: 'sans-serif' }};
+    --font-body: {{ body_font.family | default: 'IBM Plex Sans Arabic' }}, system-ui, {{ body_font.fallback_families | default: 'sans-serif' }};
     --font-heading-weight: {{ settings.heading_weight | default: 600 }};
     --heading-scale: {{ settings.heading_scale | default: 100 | divided_by: 100.0 }};
     --page-width: {{ settings.page_width | default: 1280 }}px;
