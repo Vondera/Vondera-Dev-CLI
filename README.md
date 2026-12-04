@@ -8,13 +8,14 @@ The `vondera` command-line tool for developers building on the Vondera platform.
 |---|---|
 | **Type** | Developer command-line tool (public) |
 | **Stack** | Node.js 20+, no runtime dependencies |
-| **Package** | `vondera` on npm |
+| **Install** | `npm install -g github:Vondera/Vondera-Dev-CLI` (not on npm) |
 | **Main branch** | `main` |
 
 ## Quick start
 
 ```bash
-npm install -g vondera
+npm install -g github:Vondera/Vondera-Dev-CLI
+vondera --version
 vondera --help
 ```
 
