@@ -1,7 +1,7 @@
 {%- capture items -%}
   {%- for block in section.blocks -%}
     {%- if block.settings.logo_image != blank -%}
-      {%- if block.settings.link != blank -%}<a class="logos__item" href="{{ block.settings.link }}" data-block-id="{{ block.id }}">{%- else -%}<span class="logos__item" data-block-id="{{ block.id }}">{%- endif -%}
+      {%- if block.settings.link != blank -%}<a class="logos__item" href="{{ block.settings.link }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{%- else -%}<span class="logos__item" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{%- endif -%}
         {%- render 'image', image: block.settings.logo_image, alt: block.settings.name, sizes: '160px', widths: '160,320' -%}
       {%- if block.settings.link != blank -%}</a>{%- else -%}</span>{%- endif -%}
     {%- endif -%}

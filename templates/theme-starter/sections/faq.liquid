@@ -4,7 +4,7 @@
     {%- if section.settings.heading != blank -%}<div class="section-header section-header--center"><h2>{{ section.settings.heading | escape }}</h2></div>{%- endif -%}
     <div class="accordion">
       {%- for block in section.blocks -%}
-        <details data-block-id="{{ block.id }}"{% if forloop.first and section.settings.open_first %} open{% endif %}>
+        <details data-block-id="{{ block.id }}" {{ block.shopify_attributes }}{% if forloop.first and section.settings.open_first %} open{% endif %}>
           <summary>{{ block.settings.question | escape }}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
           <div class="accordion__content rte">{{ block.settings.answer }}</div>
         </details>

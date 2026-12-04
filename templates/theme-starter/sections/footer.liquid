@@ -3,7 +3,7 @@
     {%- if section.blocks.size > 0 -%}
       <div class="footer__blocks">
         {%- for block in section.blocks -%}
-          <div class="footer__block" data-block-id="{{ block.id }}">
+          <div class="footer__block" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
             {%- case block.type -%}
               {%- when 'menu' -%}
                 {%- assign footer_menu = linklists[block.settings.menu] -%}

@@ -6,7 +6,7 @@
     {%- endif -%}
     <div class="columns">
       {%- for block in section.blocks -%}
-        <div class="column{% if section.settings.align == 'center' %} column--center{% endif %} reveal" data-block-id="{{ block.id }}">
+        <div class="column{% if section.settings.align == 'center' %} column--center{% endif %} reveal" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
           {%- if block.settings.icon_image != blank -%}
             <div class="column__image media">{%- render 'image', image: block.settings.icon_image, alt: block.settings.title, sizes: '(min-width: 750px) 33vw, 100vw' -%}</div>
           {%- elsif block.settings.symbol != 'none' -%}

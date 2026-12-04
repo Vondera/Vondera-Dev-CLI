@@ -25,12 +25,12 @@
       {%- for block in section.blocks -%}
         {%- case block.type -%}
           {%- when 'title' -%}
-            <h1 class="product__title" data-block-id="{{ block.id }}">{{ product.title | escape }}</h1>
+            <h1 class="product__title" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
           {%- when 'price' -%}
-            <div class="product__price" data-price data-block-id="{{ block.id }}">{%- render 'price', product: product, variant: current_variant -%}</div>
+            <div class="product__price" data-price data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{%- render 'price', product: product, variant: current_variant -%}</div>
           {%- when 'variant_picker' -%}
             {%- unless product.has_only_default_variant or product.variants.size == 1 -%}
-              <div data-variant-picker data-block-id="{{ block.id }}" style="display:grid;gap:1.25rem">
+              <div data-variant-picker data-block-id="{{ block.id }}" {{ block.shopify_attributes }} style="display:grid;gap:1.25rem">
                 {%- for option in product.options_with_values -%}
                   {%- assign option_index = forloop.index0 -%}
                   <fieldset class="option" data-option-index="{{ option_index }}">
@@ -48,7 +48,7 @@
               </div>
             {%- endunless -%}
           {%- when 'buy_buttons' -%}
-            <div data-product-form data-block-id="{{ block.id }}">
+            <div data-product-form data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
               {%- form 'product', product -%}
                 <input type="hidden" name="id" value="{{ current_variant.id }}">
                 <div class="product__buttons">
@@ -71,16 +71,16 @@
               {%- endform -%}
             </div>
           {%- when 'stock' -%}
-            <p class="product__stock{% unless current_variant.available %} product__stock--out{% endunless %}" data-stock data-in="{{ 'products.in_stock' | t }}" data-out="{{ 'products.sold_out' | t }}" data-block-id="{{ block.id }}">
+            <p class="product__stock{% unless current_variant.available %} product__stock--out{% endunless %}" data-stock data-in="{{ 'products.in_stock' | t }}" data-out="{{ 'products.sold_out' | t }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
               {%- if current_variant.available -%}{{ 'products.in_stock' | t }}{%- else -%}{{ 'products.sold_out' | t }}{%- endif -%}
             </p>
           {%- when 'description' -%}
-            {%- if product.description != blank -%}<div class="rte" data-block-id="{{ block.id }}">{{ product.description }}</div>{%- endif -%}
+            {%- if product.description != blank -%}<div class="rte" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ product.description }}</div>{%- endif -%}
           {%- when 'text' -%}
-            {%- if block.settings.text != blank -%}<div class="rte muted" data-block-id="{{ block.id }}">{{ block.settings.text }}</div>{%- endif -%}
+            {%- if block.settings.text != blank -%}<div class="rte muted" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>{%- endif -%}
           {%- when 'collapsible_tab' -%}
             {%- if block.settings.heading != blank and block.settings.content != blank -%}
-              <div class="accordion" data-block-id="{{ block.id }}">
+              <div class="accordion" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
                 <details{% if block.settings.open %} open{% endif %}>
                   <summary>{{ block.settings.heading | escape }}{% render 'icon', name: 'chevron', class: 'icon-chevron' %}</summary>
                   <div class="accordion__content rte">{{ block.settings.content }}</div>

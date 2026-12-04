@@ -3,11 +3,11 @@
     <div class="rich-text{% if section.settings.align == 'start' %} rich-text--start{% endif %} reveal">
       {%- for block in section.blocks -%}
         {%- case block.type -%}
-          {%- when 'eyebrow' -%}<p class="eyebrow" data-block-id="{{ block.id }}">{{ block.settings.text | escape }}</p>
-          {%- when 'heading' -%}<h2 class="{{ block.settings.size }}" data-block-id="{{ block.id }}">{{ block.settings.heading | escape }}</h2>
-          {%- when 'text' -%}<div class="rte" data-block-id="{{ block.id }}">{{ block.settings.text }}</div>
+          {%- when 'eyebrow' -%}<p class="eyebrow" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.text | escape }}</p>
+          {%- when 'heading' -%}<h2 class="{{ block.settings.size }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.heading | escape }}</h2>
+          {%- when 'text' -%}<div class="rte" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
           {%- when 'button' -%}
-            {%- if block.settings.label != blank -%}<a class="button{% if block.settings.secondary %} button--secondary{% endif %}" href="{{ block.settings.link | default: routes.all_products_collection_url }}" data-block-id="{{ block.id }}">{{ block.settings.label | escape }}</a>{%- endif -%}
+            {%- if block.settings.label != blank -%}<a class="button{% if block.settings.secondary %} button--secondary{% endif %}" href="{{ block.settings.link | default: routes.all_products_collection_url }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</a>{%- endif -%}
         {%- endcase -%}
       {%- endfor -%}
     </div>

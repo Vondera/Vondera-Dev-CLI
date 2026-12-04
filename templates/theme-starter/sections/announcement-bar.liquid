@@ -3,7 +3,7 @@
   <div class="announcement" data-announcement role="region" aria-label="{{ 'sections.announcement.label' | t }}">
     <div class="page-width announcement__inner">
       {%- for block in items -%}
-        <p class="announcement__item{% if forloop.first %} is-active{% endif %}" data-block-id="{{ block.id }}" style="margin:0">
+        <p class="announcement__item{% if forloop.first %} is-active{% endif %}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }} style="margin:0">
           {%- if block.settings.link != blank -%}
             <a href="{{ block.settings.link }}">{{ block.settings.text | escape }}</a>
           {%- else -%}
