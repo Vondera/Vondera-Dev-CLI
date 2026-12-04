@@ -388,6 +388,11 @@ textarea.input { min-block-size: 8rem; resize: vertical; }
 .account-details h2 { margin-block-start: 0; }
 .account-details p { margin: 0; }
 .account-details__label { margin: 1rem 0 0.25rem; font-size: 0.875rem; }
+a.account-order__name { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.account-address { margin-top: 0.75rem; }
+.account-address > summary { display: inline-block; min-block-size: 44px; line-height: 44px; cursor: pointer; list-style: none; }
+.account-address > summary::-webkit-details-marker { display: none; }
+.account-address .account-form { margin-top: 0.5rem; }
 .account-wishlist__title { margin-block-start: 2rem; }
 .account-wishlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .account-wishlist__item { position: relative; }

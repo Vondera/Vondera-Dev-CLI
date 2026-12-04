@@ -161,7 +161,12 @@
       "details": "Account details",
       "address": "Address",
       "no_address": "No address saved yet.",
-      "wishlist": "Wishlist"
+      "wishlist": "Wishlist",
+      "edit_address": "Edit address",
+      "add_address": "Add an address",
+      "address1": "Street address",
+      "city": "City",
+      "save_address": "Save address"
     }
   }
 }

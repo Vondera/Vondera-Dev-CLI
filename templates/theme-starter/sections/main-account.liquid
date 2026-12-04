@@ -15,7 +15,7 @@
             {%- for order in customer.orders -%}
               <li class="account-order">
                 <div class="account-order__head">
-                  <span class="account-order__name">{{ order.name }}</span>
+                  <a class="account-order__name" href="{{ order.customer_url }}">{{ order.name }}</a>
                   {%- if order.created_at -%}<time datetime="{{ order.created_at }}">{{ order.created_at | date: '%d %b %Y' }}</time>{%- endif -%}
                   <span class="badge account-order__status{% if order.cancelled %} account-order__status--off{% endif %}">{{ order.fulfillment_status_label }}</span>
                   <span class="account-order__total">{{ order.total_price | money }}</span>
@@ -65,6 +65,21 @@
           {%- else -%}
             <p class="account-hint">{{ 'customer.account.no_address' | t }}</p>
           {%- endif -%}
+          <details class="account-address" id="addresses">
+            <summary class="account-link">{% if customer.default_address %}{{ 'customer.account.edit_address' | t }}{% else %}{{ 'customer.account.add_address' | t }}{% endif %}</summary>
+            {%- assign address = customer.default_address | default: customer.new_address -%}
+            {%- form 'customer_address', address, class: 'account-form' -%}
+              <div class="field">
+                <label for="AddressLine1">{{ 'customer.account.address1' | t }}</label>
+                <input class="input" type="text" id="AddressLine1" name="address[address1]" value="{{ form.address1 | escape }}" autocomplete="address-line1" required maxlength="200">
+              </div>
+              <div class="field">
+                <label for="AddressCity">{{ 'customer.account.city' | t }}</label>
+                <input class="input" type="text" id="AddressCity" name="address[city]" value="{{ form.city | escape }}" autocomplete="address-level2" required maxlength="100">
+              </div>
+              <button class="button button--full" type="submit">{{ 'customer.account.save_address' | t }}</button>
+            {%- endform -%}
+          </details>
         {%- endif -%}
       </aside>
     </div>

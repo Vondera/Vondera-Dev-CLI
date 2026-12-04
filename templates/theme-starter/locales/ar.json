@@ -161,7 +161,12 @@
       "details": "بيانات الحساب",
       "address": "العنوان",
       "no_address": "لا يوجد عنوان محفوظ بعد.",
-      "wishlist": "المفضلة"
+      "wishlist": "المفضلة",
+      "edit_address": "تعديل العنوان",
+      "add_address": "أضف عنوانًا",
+      "address1": "العنوان",
+      "city": "المدينة",
+      "save_address": "حفظ العنوان"
     }
   }
 }
