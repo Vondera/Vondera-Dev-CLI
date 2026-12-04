@@ -413,5 +413,12 @@ body.has-drawer { overflow: hidden; }
 [dir="rtl"] .language-select { padding: 0 0.75rem 0 2rem; }
 .header__language { display: none; }
 @media (min-width: 990px) { .header__language { display: block; } }
+/* In the header: a quiet text control like the icon buttons beside it, not a bordered field. */
+.header .header__language { position: relative; }
+.header .header__language .language-select { appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 1.75rem 0 0.75rem; border: 0; border-radius: 999px; background: none; font-weight: 500; }
+[dir="rtl"] .header .header__language .language-select { padding: 0 0.75rem 0 1.75rem; }
+.header .header__language .language-select:hover { background: var(--color-surface); }
+.header .header__language .language-select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.header .header__language::after { content: ""; position: absolute; inset-inline-end: 0.75rem; top: 50%; width: 0.35rem; height: 0.35rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-75%) rotate(45deg); pointer-events: none; }
 .mobile-nav__language { padding: 1rem 0; }
 .mobile-nav__language .language-select { width: 100%; }
