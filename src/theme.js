@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -6,9 +7,10 @@ import { api as defaultApi } from './api.js';
 import { CliError } from './auth.js';
 import { openInBrowser } from './commands.js';
 import { table } from './project.js';
+import { inlineImages } from './sync.js';
 
 /**
- * Liquid themes. A theme folder holds vondera.theme.json ({ theme_id, store_id }) and the
+ * Liquid themes. A theme folder holds vondera.theme.json ({ theme_id, store_id, listing }) and the
  * OS 2.0 folders. The server runs the one theme check; there is no local linter.
  */
 export const THEME_FILE = 'vondera.theme.json';
@@ -130,15 +132,47 @@ export async function check(config, flags, { log = console.log, api = defaultApi
   return report;
 }
 
+const LISTING_KEYS = ['description', 'thumbnail', 'screenshots', 'categories'];
+
+/**
+ * The "listing" block of vondera.theme.json, images inlined, with the hash of what it would send.
+ * Null when there is no listing block. Keys left out keep the theme's current values (`current`).
+ */
+function listingBody(project, current = {}) {
+  const local = project.data.listing;
+  if (!local) return null;
+  if (typeof local !== 'object' || Array.isArray(local)) throw new CliError(`"listing" in ${THEME_FILE} must be an object.`);
+  const unknown = Object.keys(local).filter((k) => !LISTING_KEYS.includes(k));
+  if (unknown.length) throw new CliError(`Unknown listing field(s) in ${THEME_FILE}: ${unknown.join(', ')}. Use ${LISTING_KEYS.join(', ')}.`);
+  const listing = inlineImages({ ...local }, project.dir);
+  // Hash the file's listing (image bytes included), not the merged one, so a portal edit isn't undone.
+  const hash = createHash('sha256').update(JSON.stringify(listing)).digest('hex').slice(0, 16);
+  const merged = { description: '', screenshots: [], categories: [], ...current, ...listing };
+  delete merged.demoUrl; // no longer accepted
+  return { listing: merged, hash };
+}
+
+const listingHint = (error) => {
+  if (/listing\.categories/.test(error.message || '')) error.message += ' Run `vondera theme categories` for the ids.';
+  return error;
+};
+
 /** `theme push`: the folder becomes a new draft version. --create makes the theme first. */
 export async function push(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
   const project = readThemeProject(cwd);
   if (flags.create) {
     const id = flags.theme || project.data.theme_id || path.basename(project.dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
-    const theme = await api(config, '/themes', { method: 'POST', body: { id, name: flags.name || path.basename(project.dir) } });
+    const listed = listingBody(project);
+    const theme = await api(config, '/themes', {
+      method: 'POST',
+      body: { id, name: flags.name || path.basename(project.dir), ...(listed && { listing: listed.listing }) },
+    }).catch((error) => { throw listingHint(error); });
     project.data.theme_id = theme.id;
+    if (listed) project.data.listing_pushed = listed.hash;
     writeThemeProject(project);
     log(`Created theme ${theme.id} and saved it in ${THEME_FILE}.`);
+  } else if (project.data.listing) {
+    await pushListing(config, flags, project, { log, api });
   }
   const id = themeId(flags, project);
   try {
@@ -153,6 +187,26 @@ export async function push(config, flags, { log = console.log, api = defaultApi,
     if (error.data?.check) printReport(error.data.check, log);
     throw error;
   }
+}
+
+/** Send the listing block when it changed since the last push (images are uploaded each time it's sent). */
+async function pushListing(config, flags, project, { log, api }) {
+  const id = themeId(flags, project);
+  if (listingBody(project).hash === project.data.listing_pushed) return log('Listing unchanged.');
+  const current = (await api(config, `/themes/${id}`))?.theme?.listing || {};
+  const { listing, hash } = listingBody(project, current);
+  await api(config, `/themes/${id}`, { method: 'PUT', body: { listing } }).catch((error) => { throw listingHint(error); });
+  project.data.listing_pushed = hash;
+  writeThemeProject(project);
+  log('Listing updated (description, thumbnail, screenshots, categories).');
+}
+
+/** `theme categories`: the ids a listing's "categories" may use. */
+export async function categories(config, flags, { log = console.log, api = defaultApi } = {}) {
+  const all = (await api(config, '/themes/categories')) || [];
+  log(table(all.map((c) => ({ id: c.id, name: c.label })), ['id', 'name']));
+  log('Pick up to 3 in "listing.categories" of vondera.theme.json.');
+  return all;
 }
 
 /** The version number to act on: the one given, else the theme's newest upload. */

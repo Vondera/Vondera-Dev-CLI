@@ -38,6 +38,7 @@ Themes (vondera.theme.json)
   theme check               Run the server's theme check and print the report
   theme push                Upload the folder as a new draft version
   theme list                Your themes, live versions and review status
+  theme categories          Category ids a theme listing can use
   theme open                Open the theme in the developer portal
   theme preview             Print and open a preview link for your development copy
   theme submit [version]    Submit a draft version for review
@@ -231,7 +232,11 @@ Examples
   theme: `Usage: vondera theme <command> [options]
 
 Liquid themes (Shopify OS 2.0 layout). The folder's vondera.theme.json holds
-"theme_id" and "store_id" (a Test Flight store).
+"theme_id", "store_id" (a Test Flight store) and, optionally, "listing":
+  "listing": { "description": "…", "thumbnail": "listing/thumbnail.png",
+               "screenshots": ["listing/home.png"], "categories": ["fashion"] }
+Images are https URLs or local .png/.jpg/.webp/.gif files (2 MB each), uploaded
+by push when the listing changed. Fields you leave out keep their current value.
 
   init <folder>       Copy Vondera's starter theme into a new folder, renamed
                       (--name). It passes the check as is and handles RTL:
@@ -240,8 +245,10 @@ Liquid themes (Shopify OS 2.0 layout). The folder's vondera.theme.json holds
   dev                 Sync the folder to a development copy on your Test Flight
                       store, then every saved or deleted file
   check               Upload to the server's theme check and print the report
-  push                Upload the folder as a new draft version (shows the check)
+  push                Upload the folder as a new draft version (shows the check),
+                      and the listing when it changed
   list                Your themes with status and live version
+  categories          The category ids "listing.categories" can use (up to 3)
   open                Open the theme (or all themes) in the developer portal
   preview             A fresh preview link (2 hours) for the development copy
                       on your Test Flight store; --no-browser to only print it

@@ -140,6 +140,7 @@ async function main() {
       if (sub === 'check') return theme.check(config, flags);
       if (sub === 'push') return theme.push(config, flags);
       if (sub === 'list') return theme.list(config, flags);
+      if (sub === 'categories') return theme.categories(config, flags);
       if (sub === 'open') return theme.open(config, flags);
       if (sub === 'submit') return theme.submit(config, flags, arg);
       if (sub === 'preview') return theme.preview(config, flags);

@@ -75,7 +75,7 @@ export function inlineImages(body, baseDir) {
     return `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
   };
   const out = { ...body };
-  if ('icon' in out) out.icon = inline(out.icon);
+  for (const key of ['icon', 'thumbnail']) if (out[key]) out[key] = inline(out[key]);
   for (const key of ['images', 'screenshots']) {
     if (Array.isArray(out[key])) out[key] = out[key].map(inline);
   }

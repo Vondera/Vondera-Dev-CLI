@@ -90,6 +90,53 @@ describe('vondera theme', () => {
     assert.equal(decode(calls[1].body.files)['sections/hero.liquid'], '<h1>Hi</h1>');
   });
 
+  it('push sends the listing once per change: local images inlined, missing fields kept', async () => {
+    writeTheme({ theme_id: 'aurora', listing: { thumbnail: 'listing/thumb.png', screenshots: ['https://cdn/s1.png', 'listing/s2.jpg'], categories: ['fashion'] } });
+    fs.mkdirSync(path.join(dir, 'listing'));
+    fs.writeFileSync(path.join(dir, 'listing/thumb.png'), 'png-bytes');
+    fs.writeFileSync(path.join(dir, 'listing/s2.jpg'), 'jpg-bytes');
+    const { api, calls } = fakeApi({
+      'GET /themes/aurora': { theme: { listing: { description: 'From the portal', thumbnail: 'https://cdn/old.png', screenshots: [], categories: [], demoUrl: 'https://x' } } },
+      'PUT /themes/aurora': {},
+      'POST /themes/aurora/versions': { version: 2, check: OK },
+    });
+    await theme.push(config, {}, { api, cwd: dir, log: quiet });
+    const put = calls.find((c) => c.method === 'PUT').body.listing;
+    assert.equal(put.description, 'From the portal', 'fields the file leaves out are kept');
+    assert.equal(put.thumbnail, `data:image/png;base64,${Buffer.from('png-bytes').toString('base64')}`);
+    assert.deepEqual(put.screenshots, ['https://cdn/s1.png', `data:image/jpeg;base64,${Buffer.from('jpg-bytes').toString('base64')}`]);
+    assert.deepEqual(put.categories, ['fashion']);
+    assert.equal(put.demoUrl, undefined);
+    assert.ok(!Object.keys(decode(calls.at(-1).body.files)).some((p) => p.startsWith('listing/')), 'listing images are not theme source');
+
+    calls.length = 0;
+    await theme.push(config, {}, { api, cwd: dir, log: quiet });
+    assert.deepEqual(calls.map((c) => c.method), ['POST'], 'unchanged listing is not sent again');
+
+    fs.writeFileSync(path.join(dir, 'listing/thumb.png'), 'new-bytes');
+    calls.length = 0;
+    await theme.push(config, {}, { api, cwd: dir, log: quiet });
+    assert.ok(calls.some((c) => c.method === 'PUT'), 'a changed image is sent');
+  });
+
+  it('push refuses unknown listing fields and points bad categories at `theme categories`', async () => {
+    writeTheme({ theme_id: 'aurora', listing: { demoUrl: 'https://x' } });
+    await assert.rejects(theme.push(config, {}, { api: fakeApi({}).api, cwd: dir, log: quiet }), /Unknown listing field\(s\).*demoUrl/);
+    writeTheme({ theme_id: 'aurora', listing: { categories: ['shoes'] } });
+    const api = async (_c, p, opts = {}) => {
+      if (opts.method === 'PUT') throw new Error('listing.categories: up to 3 of GET /themes/categories');
+      return { theme: { listing: {} } };
+    };
+    await assert.rejects(theme.push(config, {}, { api, cwd: dir, log: quiet }), /vondera theme categories/);
+  });
+
+  it('categories lists the ids', async () => {
+    const logs = [];
+    const { api } = fakeApi({ 'GET /themes/categories': [{ id: 'fashion', label: 'Fashion' }] });
+    await theme.categories(config, {}, { api, log: (l) => logs.push(l) });
+    assert.match(logs.join('\n'), /fashion\s+Fashion/);
+  });
+
   it('push shows the check report the server refused', async () => {
     writeTheme();
     const logs = [];

@@ -169,6 +169,7 @@ vondera theme submit --notes "First release"   # sends the newest version to Von
 vondera theme open                             # the theme's page in the developer portal
 vondera theme pull 3                           # writes stored version 3 into the folder (--yes to overwrite)
 vondera theme package                          # <theme_id>.zip, for uploading in the portal
+vondera theme categories                       # the category ids a listing can use
 ```
 
 - `theme check` works for any developer account; `push`, `dev` and `submit` need an approved account.
@@ -178,6 +179,32 @@ vondera theme package                          # <theme_id>.zip, for uploading i
   left/right, so Arabic stores mirror without extra CSS. Keep both when you build on it.
 - `vondera.theme.json` holds `theme_id` and `store_id`; `--theme` and `--store` override them.
 - `theme dev` never publishes anything: it writes a development copy only your preview link opens.
+
+### The theme's listing
+
+What merchants see in the theme library can live in `vondera.theme.json` too:
+
+```json
+{
+  "theme_id": "aurora",
+  "store_id": "abc123",
+  "listing": {
+    "description": "A calm, image-first theme for fashion stores.",
+    "thumbnail": "listing/thumbnail.png",
+    "screenshots": ["listing/home.png", "listing/product.png"],
+    "categories": ["fashion", "beauty"]
+  }
+}
+```
+
+- `theme push` sends the listing when it changed since the last push (it saves a `listing_pushed` hash in the
+  file), before uploading the version. `push --create` sends it with the new theme.
+- Images are https URLs or local `.png`, `.jpg`, `.webp` or `.gif` files of up to 2 MB, uploaded to Vondera's
+  CDN. Keep them outside the theme folders (here `listing/`) so they aren't theme source. Up to 10 screenshots;
+  the thumbnail is the library card, 3:2, at least 1200×800.
+- `categories`: up to 3 ids from `vondera theme categories`.
+- Fields you leave out keep their current value, so you can manage some fields here and the rest in the portal.
+- There is no demo store link: merchants preview the theme live on their own store.
 
 ## The project file
 
