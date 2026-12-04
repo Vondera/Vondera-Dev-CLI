@@ -24,6 +24,14 @@ the portal), `theme list`, `theme open`, `theme categories`. `vondera help theme
 Creating themes, uploading versions and previewing need an approved developer account; `theme check` works for
 everyone.
 
+## What Vondera adds
+
+Your theme gets these from the merchant's store settings, with no code of its own: SEO and share tags,
+quantity offers, kits, personalization, reviews, "notify me", wishlist hearts, a currency picker and pixels.
+The starter also shows how to use what Vondera handles for you: newsletter and contact forms, customer account
+pages (`templates/customers/`), line properties and cart notes. [AI_INSTRUCTIONS.md](AI_INSTRUCTIONS.md) lists
+each one, with the markup and classes to style.
+
 ## vondera.theme.json
 
 ```json
@@ -68,7 +76,8 @@ file, 5 MB per asset.
 ## Before you submit
 
 - `vondera theme check` shows no errors; fix warnings or explain them in the submit notes.
-- Works in English and Arabic (right-to-left), on phones and desktops, in an empty store and a full one.
+- Works in English and Arabic (right-to-left), on phones and desktops, in an empty store and a full one,
+  signed in and signed out.
 - No scripts or styles from other hosts unless essential; no tracking or ads.
 - Images below the fold lazy-load; scripts load with `defer`.
 - Only your own code and assets, or ones you're licensed to sell. Copies of other themes are rejected.
