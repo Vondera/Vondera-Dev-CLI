@@ -1,5 +1,25 @@
 # Vondera CLI
 
+> Build, test and release Vondera apps, themes and storefront extensions from your terminal.
+
+The `vondera` command-line tool for developers building on the Vondera platform. This repository is public.
+
+| | |
+|---|---|
+| **Type** | Developer command-line tool (public) |
+| **Stack** | Node.js 20+, no runtime dependencies |
+| **Package** | `vondera` on npm |
+| **Main branch** | `main` |
+
+## Quick start
+
+```bash
+npm install -g vondera
+vondera --help
+```
+
+## Details
+
 Build, test and ship [Vondera](https://vondera.app) apps from your terminal.
 
 - **Start fast:** `vondera init` creates a working plugin server with signed webhooks and token checks already wired, for an app you already have or a brand-new one.
@@ -9,7 +29,7 @@ Build, test and ship [Vondera](https://vondera.app) apps from your terminal.
 
 Node 20+, no dependencies.
 
-## Install
+### Install
 
 ```bash
 npm install -g github:Vondera/Vondera-Dev-CLI
@@ -20,7 +40,7 @@ vondera dev --help        # one command: options and examples
 
 To work on the CLI itself, clone the repo and run `npm link` in it.
 
-## Quick start
+### Quick start
 
 ```bash
 vondera login              # approve this computer in the developer portal
@@ -64,9 +84,9 @@ Requests:
 
 Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 
-## Commands
+### Commands
 
-### Account
+#### Account
 
 | Command | What it does |
 |---|---|
@@ -74,7 +94,7 @@ Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 | `vondera whoami` | Shows the developer account and API the CLI uses. |
 | `vondera logout` | Removes the saved session from this computer. |
 
-### Apps
+#### Apps
 
 | Command | What it does |
 |---|---|
@@ -85,7 +105,7 @@ Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 Deleting or transferring an app, and revealing its client secret, stay in the
 developer portal.
 
-### Build and test
+#### Build and test
 
 | Command | What it does |
 |---|---|
@@ -102,7 +122,7 @@ developer portal.
 
 `trigger` with a store (`--store`, or `store_id` in the project file) goes to your tunnel while `vondera dev` runs. Without one, it goes to the URL saved on the app.
 
-### App settings
+#### App settings
 
 | Command | What it does |
 |---|---|
@@ -112,7 +132,7 @@ developer portal.
 
 On a published app, pushed changes stay pending until you submit an update for review.
 
-### Storefront extensions
+#### Storefront extensions
 
 | Command | What it does |
 |---|---|
@@ -124,7 +144,7 @@ On a published app, pushed changes stay pending until you submit an update for r
 | `vondera ext submit <name>` | Submits the draft for review. |
 | `vondera ext retire <name>` | Stops it rendering on every store (asks first). |
 
-### Release
+#### Release
 
 | Command | What it does |
 |---|---|
@@ -146,7 +166,7 @@ vondera release update --push --notes "Adds products:write for stock sync"
 vondera release update --push -y --notes "Release from CI"   # no prompts
 ```
 
-### Insights
+#### Insights
 
 | Command | What it does |
 |---|---|
@@ -154,7 +174,7 @@ vondera release update --push -y --notes "Release from CI"   # no prompts
 | `vondera stats` | Installs, churn, revenue and conversion for one app (`--app`, or the linked folder) or all apps. `--from`/`--to` take `YYYY-MM-DD`. |
 | `vondera reviews` | Merchant reviews, 10 per page (`--page <n>`). |
 
-## Themes
+### Themes
 
 Liquid themes in Shopify's OS 2.0 layout (`layout/`, `templates/`, `sections/`, `snippets/`, `assets/`, `config/`, `locales/`).
 
@@ -185,7 +205,7 @@ vondera theme categories                       # the category ids a listing can 
 - `vondera.theme.json` holds `theme_id` and `store_id`; `--theme` and `--store` override them.
 - `theme dev` never publishes anything: it writes a development copy only your preview link opens.
 
-### The theme's listing
+#### The theme's listing
 
 What merchants see in the theme library can live in `vondera.theme.json` too:
 
@@ -211,7 +231,7 @@ What merchants see in the theme library can live in `vondera.theme.json` too:
 - Fields you leave out keep their current value, so you can manage some fields here and the rest in the portal.
 - There is no demo store link: merchants preview the theme live on their own store.
 
-## The project file
+### The project file
 
 Commands look for `vondera.app.json` in the current folder or any parent:
 
@@ -240,7 +260,7 @@ Commands look for `vondera.app.json` in the current folder or any parent:
 - `ext push` fills in each extension's `id` the first time it creates it.
 - Commit the file. Add `.vondera/` (rendered previews) to `.gitignore`.
 
-## How `vondera dev` works
+### How `vondera dev` works
 
 ```
 Vondera ──https──▶ Cloudflare tunnel ──▶ vondera dev (logs) ──▶ your plugin on localhost
@@ -256,14 +276,14 @@ Requirements:
 - Endpoint paths that your local server serves. The starter template uses `/install`, `/uninstall` and `/webhooks/vondera`.
 - If the CLI is killed hard, run `vondera dev --clear`. Routing also stops when the store leaves Test Flight or the app changes owner.
 
-## Security
+### Security
 
 - **Login:** the CLI never sees your password. You approve it in the portal (with MFA if your account has it), and the portal hands the CLI a one-hour token through `127.0.0.1` only. The CLI exchanges that for its own session.
 - **Saved session:** `~/.config/vondera/credentials.json`, readable only by you (mode 600). `vondera logout` deletes it. **Sign out all sessions** in the portal ends every CLI session too.
 - **Portal-only actions:** a CLI session can manage settings, extensions, Test Flight installs and review requests. It cannot reveal or rotate credentials, request payouts, change account or security settings, or delete or transfer apps. Those stay in the portal, and the API refuses them from the CLI.
 - **Tunnels:** a `dev_url` must be a public https URL, and it only affects stores bound to your own Test Flight.
 
-## Environment variables
+### Environment variables
 
 | Variable | Default | Use |
 |---|---|---|
@@ -274,7 +294,7 @@ Requirements:
 
 Commands after `login` keep using the environment you logged in to.
 
-## Troubleshooting
+### Troubleshooting
 
 | Message | Fix |
 |---|---|
@@ -285,7 +305,7 @@ Commands after `login` keep using the environment you logged in to.
 | `502 … is your plugin running on port 3000?` | Start your plugin, or pass `--port`. |
 | `Pick a Test Flight store with --store <id>` | You have several test stores. Pass one, or set `store_id` in `vondera.app.json`. |
 
-## Developing the CLI
+### Developing the CLI
 
 ```bash
 npm test    # node --test, no network
@@ -302,3 +322,7 @@ npm link    # use your checkout as `vondera`
 | `src/ext.js`, `src/release.js`, `src/trigger.js`, `src/info.js` | The other commands |
 | `src/help.js` | `--help` text for every command |
 | `templates/plugin/` | What `vondera init` copies |
+
+---
+
+Part of the [Vondera](https://github.com/Vondera) platform. Private and internal unless the repo says otherwise.
