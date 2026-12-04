@@ -227,6 +227,13 @@
             "label": "Go to the cart page"
           }
         ]
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cart_note",
+        "label": "Show an order note box",
+        "default": true,
+        "info": "Shoppers can leave a note; it's filled in on the checkout page."
       }
     ]
   },

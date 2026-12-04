@@ -12,6 +12,7 @@
               <div class="cart-item__info">
                 <a class="cart-item__title" href="{{ item.url }}">{{ item.product_title | escape }}</a>
                 {%- unless item.product_has_only_default_variant or item.variant_title == blank or item.variant_title == 'Default' or item.variant_title == 'Default Title' -%}<p class="muted">{{ item.variant_title | escape }}</p>{%- endunless -%}
+                {%- render 'line-properties', item: item -%}
                 <p class="muted">{{ item.final_price | money }}</p>
                 <div class="cart-item__actions">
                   <div class="quantity">
@@ -28,6 +29,12 @@
         </ul>
         <aside class="cart-summary">
           <div class="cart-summary__row"><span>{{ 'cart.subtotal' | t }}</span><span>{{ cart.total_price | money }}</span></div>
+          {%- if settings.show_cart_note -%}
+            <div class="field cart-note">
+              <label for="CartNote">{{ 'cart.note' | t }}</label>
+              <textarea id="CartNote" class="input" name="note" rows="3" maxlength="1000" data-cart-note>{{ cart.note | escape }}</textarea>
+            </div>
+          {%- endif -%}
           <p class="muted">{{ 'cart.taxes_note' | t }}</p>
           <noscript><button type="submit" class="button button--secondary button--full">{{ 'cart.update' | t }}</button></noscript>
           <button type="submit" name="checkout" class="button button--full">{{ 'cart.checkout' | t }}</button>

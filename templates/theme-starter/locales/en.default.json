@@ -77,7 +77,9 @@
     "increase": "Increase quantity for {{ title }}",
     "decrease": "Decrease quantity for {{ title }}",
     "added": "Added to your cart",
-    "error": "Couldn't add this item. Please try again."
+    "error": "Couldn't add this item. Please try again.",
+    "note": "Order note",
+    "view_file": "View file"
   },
   "pagination": {
     "label": "Pagination",

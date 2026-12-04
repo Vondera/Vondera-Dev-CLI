@@ -1,0 +1,23 @@
+{%- comment -%}
+  A cart line's properties: the shopper's personalization answers. Keys starting with "_" are private,
+  as on Shopify; uploaded files (https links) open in a new tab.
+  Params: item.
+{%- endcomment -%}
+{%- capture rows -%}
+  {%- for property in item.properties -%}
+    {%- assign key = property[0] | append: '' -%}
+    {%- assign value = property[1] | append: '' -%}
+    {%- assign private = key | slice: 0 -%}
+    {%- if value == blank or private == '_' -%}{%- continue -%}{%- endif -%}
+    {%- assign scheme = value | slice: 0, 8 -%}
+    <div><dt>{{ key | escape }}:</dt> <dd>
+      {%- if scheme == 'https://' -%}
+        {%- assign files = value | split: ', ' -%}
+        {%- for file in files -%}<a href="{{ file | escape }}" target="_blank" rel="noopener">{{ 'cart.view_file' | t }}</a>{%- unless forloop.last -%}, {% endunless -%}{%- endfor -%}
+      {%- else -%}
+        {{- value | escape -}}
+      {%- endif -%}
+    </dd></div>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if rows != blank -%}<dl class="cart-item__properties">{{ rows }}</dl>{%- endif -%}
