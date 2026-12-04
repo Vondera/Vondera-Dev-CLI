@@ -176,6 +176,9 @@ vondera theme categories                       # the category ids a listing can 
 - `theme init` copies Vondera's starter theme. It passes `theme check` as is and carries no store data. It also
   writes a `README.md` for the theme and `AI_INSTRUCTIONS.md` (with `AGENTS.md` and `CLAUDE.md` pointing to it):
   what Vondera's Liquid engine supports and the rules an AI assistant should follow. None of them are uploaded.
+- The starter includes customer account pages (`templates/customers/`), newsletter and contact forms, wishlist
+  hearts, line properties and a cart note. `AI_INSTRUCTIONS.md` lists what Vondera adds to theme pages by itself
+  (SEO, offers, kits, personalization, reviews, "notify me", the currency picker) and the markup each form needs.
 - **Right-to-left stores:** the starter sets `<html dir>` from the store language (`localization.language.iso_code`)
   and its CSS uses logical properties (`margin-inline-start`, `padding-inline`, `inset-inline-end`) instead of
   left/right, so Arabic stores mirror without extra CSS. Keep both when you build on it.
