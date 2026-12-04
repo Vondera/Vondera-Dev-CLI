@@ -1,0 +1,49 @@
+<section class="section" style="{% render 'section-spacing', section: section %}">
+  <div class="page-width">
+    <div class="account-card">
+      <h1 class="h2">{{ 'customer.register.title' | t }}</h1>
+      {%- form 'create_customer', class: 'account-form' -%}
+        <div class="account-form__row">
+          <div class="field">
+            <label for="RegisterFirstName">{{ 'customer.register.first_name' | t }}</label>
+            <input class="input" type="text" id="RegisterFirstName" name="customer[first_name]" autocomplete="given-name" required maxlength="50">
+          </div>
+          <div class="field">
+            <label for="RegisterLastName">{{ 'customer.register.last_name' | t }}</label>
+            <input class="input" type="text" id="RegisterLastName" name="customer[last_name]" autocomplete="family-name" maxlength="50">
+          </div>
+        </div>
+        <div class="field">
+          <label for="RegisterEmail">{{ 'customer.email' | t }}</label>
+          <input class="input" type="email" id="RegisterEmail" name="customer[email]" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="RegisterPhone">{{ 'customer.register.phone' | t }}</label>
+          <input class="input" type="tel" id="RegisterPhone" name="customer[phone]" autocomplete="tel" required aria-describedby="RegisterPhoneHint">
+          <small class="account-hint" id="RegisterPhoneHint">{{ 'customer.register.phone_hint' | t }}</small>
+        </div>
+        <div class="field">
+          <label for="RegisterPassword">{{ 'customer.password' | t }}</label>
+          <input class="input" type="password" id="RegisterPassword" name="customer[password]" autocomplete="new-password" required minlength="6" aria-describedby="RegisterPasswordHint">
+          <small class="account-hint" id="RegisterPasswordHint">{{ 'customer.register.password_hint' | t }}</small>
+        </div>
+        <label class="account-check">
+          <input type="checkbox" name="customer[accepts_marketing]" value="true">
+          <span>{{ 'customer.register.marketing' | t }}</span>
+        </label>
+        <button class="button button--full" type="submit">{{ 'customer.register.submit' | t }}</button>
+      {%- endform -%}
+      <p class="account-switch">{{ 'customer.register.have' | t }} <a href="{{ routes.account_login_url }}">{{ 'customer.login.submit' | t }}</a></p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Create account",
+  "settings": [
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 64 }
+  ]
+}
+{% endschema %}

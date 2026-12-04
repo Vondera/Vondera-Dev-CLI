@@ -17,6 +17,10 @@
           <span class="badge badge--sale">{{ 'products.sale' | t }}</span>
         {%- endif -%}
       </div>
+      {%- if shop.customer_accounts_enabled -%}
+        {%- comment -%} Wishlist: the Vondera runtime shows it to signed-in shoppers and keeps it in sync. {%- endcomment -%}
+        <button type="button" class="card__wishlist" data-vd-wishlist data-product-id="{{ product.id }}" aria-pressed="false" aria-label="{{ 'products.wishlist_add' | t }}" data-label-add="{{ 'products.wishlist_add' | t }}" data-label-remove="{{ 'products.wishlist_remove' | t }}" hidden>{%- render 'icon', name: 'heart' -%}</button>
+      {%- endif -%}
     </div>
     <div>
       <h3 class="card__title"><a href="{{ product.url }}">{{ product.title | escape }}</a></h3>

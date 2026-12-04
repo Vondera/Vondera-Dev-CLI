@@ -45,7 +45,9 @@
     "decrease": "Decrease quantity",
     "gallery": "Product images",
     "show_image": "Show image {{ number }}",
-    "you_may_also_like": "You may also like"
+    "you_may_also_like": "You may also like",
+    "wishlist_add": "Add to wishlist",
+    "wishlist_remove": "Remove from wishlist"
   },
   "collections": {
     "count": {
@@ -99,5 +101,67 @@
   "blogs": {
     "empty": "No posts yet.",
     "back": "Back to the blog"
+  },
+  "newsletter": {
+    "email": "Email",
+    "subscribe": "Subscribe",
+    "success": "Thanks for subscribing!"
+  },
+  "contact": {
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "message": "Message",
+    "send": "Send message",
+    "success": "Thanks for reaching out. We'll get back to you soon."
+  },
+  "customer": {
+    "email": "Email",
+    "password": "Password",
+    "login": {
+      "title": "Sign in",
+      "forgot": "Forgot your password?",
+      "submit": "Sign in",
+      "new": "New here?",
+      "create": "Create an account"
+    },
+    "recover": {
+      "title": "Reset your password",
+      "hint": "We'll email you a link to choose a new password.",
+      "submit": "Send reset link",
+      "cancel": "Back to sign in",
+      "success": "If that email has an account, a reset link is on its way."
+    },
+    "register": {
+      "title": "Create an account",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "phone": "Phone",
+      "phone_hint": "Your orders are found by this number.",
+      "password_hint": "At least 6 characters.",
+      "marketing": "Email me news and offers",
+      "submit": "Create account",
+      "have": "Already have an account?"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "confirm": "Confirm password",
+      "submit": "Save password"
+    },
+    "account": {
+      "title": "My account",
+      "greeting": "Hi {{ name }}",
+      "logout": "Sign out",
+      "orders": "Order history",
+      "none": "You haven't placed any orders yet.",
+      "shop": "Start shopping",
+      "more_items": "and {{ count }} more",
+      "track": "Track an order",
+      "details": "Account details",
+      "address": "Address",
+      "no_address": "No address saved yet.",
+      "wishlist": "Wishlist"
+    }
   }
 }

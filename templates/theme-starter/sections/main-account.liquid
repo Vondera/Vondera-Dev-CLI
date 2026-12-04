@@ -1,0 +1,82 @@
+<section class="section" style="{% render 'section-spacing', section: section %}">
+  <div class="page-width account">
+    <div class="account-head">
+      <div>
+        <h1 class="h2">{{ 'customer.account.title' | t }}</h1>
+        {%- if customer -%}<p class="account-hint">{{ 'customer.account.greeting' | t: name: customer.first_name }}</p>{%- endif -%}
+      </div>
+      <a class="button button--secondary" href="{{ routes.account_logout_url }}">{{ 'customer.account.logout' | t }}</a>
+    </div>
+    <div class="account-grid">
+      <div class="account-orders">
+        <h2 class="h3">{{ 'customer.account.orders' | t }}</h2>
+        {%- if customer.orders.size > 0 -%}
+          <ul class="account-order-list" role="list">
+            {%- for order in customer.orders -%}
+              <li class="account-order">
+                <div class="account-order__head">
+                  <span class="account-order__name">{{ order.name }}</span>
+                  {%- if order.created_at -%}<time datetime="{{ order.created_at }}">{{ order.created_at | date: '%d %b %Y' }}</time>{%- endif -%}
+                  <span class="badge account-order__status{% if order.cancelled %} account-order__status--off{% endif %}">{{ order.fulfillment_status_label }}</span>
+                  <span class="account-order__total">{{ order.total_price | money }}</span>
+                </div>
+                <ul class="account-order__items" role="list">
+                  {%- for item in order.line_items limit: 4 -%}
+                    <li>{{ item.quantity }} × {{ item.title | escape }}</li>
+                  {%- endfor -%}
+                  {%- if order.line_items.size > 4 -%}
+                    {%- assign more = order.line_items.size | minus: 4 -%}
+                    <li>{{ 'customer.account.more_items' | t: count: more }}</li>
+                  {%- endif -%}
+                </ul>
+              </li>
+            {%- endfor -%}
+          </ul>
+          <a class="account-link" href="/track-order">{{ 'customer.account.track' | t }}</a>
+        {%- else -%}
+          <p class="account-hint">{{ 'customer.account.none' | t }}</p>
+          <a class="button" href="{{ routes.all_products_collection_url }}">{{ 'customer.account.shop' | t }}</a>
+        {%- endif -%}
+        {%- if customer.wishlist.size > 0 -%}
+          <h2 class="h3 account-wishlist__title">{{ 'customer.account.wishlist' | t }}</h2>
+          <ul class="account-wishlist" role="list">
+            {%- for item in customer.wishlist -%}
+              <li class="account-wishlist__item" data-vd-wishlist-item>
+                <a class="account-wishlist__link" href="{{ item.url }}">
+                  <span class="account-wishlist__media media">
+                    {%- if item.image -%}<img src="{{ item.image.src }}" alt="{{ item.title | escape }}" loading="lazy" width="160" height="160">{%- endif -%}
+                  </span>
+                  <span class="account-wishlist__name">{{ item.title | escape }}</span>
+                  <span class="account-wishlist__price">{{ item.price | money }}</span>
+                </a>
+                <button type="button" class="card__wishlist" data-vd-wishlist data-product-id="{{ item.id }}" aria-pressed="true" aria-label="{{ 'products.wishlist_remove' | t }}" data-label-add="{{ 'products.wishlist_add' | t }}" data-label-remove="{{ 'products.wishlist_remove' | t }}">{%- render 'icon', name: 'heart' -%}</button>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+      <aside class="account-details">
+        <h2 class="h3">{{ 'customer.account.details' | t }}</h2>
+        {%- if customer -%}
+          <p><strong>{{ customer.name | escape }}</strong><br>{{ customer.email | escape }}{% if customer.phone != blank %}<br>{{ customer.phone | escape }}{% endif %}</p>
+          <h3 class="account-details__label">{{ 'customer.account.address' | t }}</h3>
+          {%- if customer.default_address -%}
+            <p>{{ customer.default_address.address1 | escape }}{% if customer.default_address.city != blank %}<br>{{ customer.default_address.city | escape }}{% endif %}</p>
+          {%- else -%}
+            <p class="account-hint">{{ 'customer.account.no_address' | t }}</p>
+          {%- endif -%}
+        {%- endif -%}
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Account",
+  "settings": [
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 64 }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,48 @@
+<section class="section" style="{% render 'section-spacing', section: section %}">
+  <div class="page-width">
+    <div class="account-card">
+      {%- comment -%} Shopify keeps password recovery here, opened by #recover (CSS :target). {%- endcomment -%}
+      <div class="account-recover" id="recover">
+        <h1 class="h2">{{ 'customer.recover.title' | t }}</h1>
+        {%- form 'recover_customer_password', class: 'account-form' -%}
+          {%- if form.posted_successfully? -%}
+            <p class="form-message form-message--success" role="status">{{ 'customer.recover.success' | t }}</p>
+          {%- endif -%}
+          <p class="account-hint">{{ 'customer.recover.hint' | t }}</p>
+          <div class="field">
+            <label for="RecoverEmail">{{ 'customer.email' | t }}</label>
+            <input class="input" type="email" id="RecoverEmail" name="email" autocomplete="email" required>
+          </div>
+          <button class="button button--full" type="submit">{{ 'customer.recover.submit' | t }}</button>
+          <a class="account-link" href="#login">{{ 'customer.recover.cancel' | t }}</a>
+        {%- endform -%}
+      </div>
+      <div class="account-login" id="login">
+        <h1 class="h2">{{ 'customer.login.title' | t }}</h1>
+        {%- form 'customer_login', class: 'account-form' -%}
+          <div class="field">
+            <label for="LoginEmail">{{ 'customer.email' | t }}</label>
+            <input class="input" type="email" id="LoginEmail" name="customer[email]" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="LoginPassword">{{ 'customer.password' | t }}</label>
+            <input class="input" type="password" id="LoginPassword" name="customer[password]" autocomplete="current-password" required>
+          </div>
+          <a class="account-link account-link--start" href="#recover">{{ 'customer.login.forgot' | t }}</a>
+          <button class="button button--full" type="submit">{{ 'customer.login.submit' | t }}</button>
+        {%- endform -%}
+        <p class="account-switch">{{ 'customer.login.new' | t }} <a href="{{ routes.account_register_url }}">{{ 'customer.login.create' | t }}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Sign in",
+  "settings": [
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 64 }
+  ]
+}
+{% endschema %}
