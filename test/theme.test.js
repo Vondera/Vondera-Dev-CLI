@@ -56,6 +56,13 @@ describe('vondera theme', () => {
     assert.equal(fs.readFileSync(path.join(out, 'layout', 'theme.liquid'), 'utf8'), 'layout');
     assert.ok(!fs.existsSync(path.join(out, '.DS_Store')));
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, theme.THEME_FILE), 'utf8')), { theme_id: '', store_id: 's1' });
+    const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
+    assert.match(readme, /^# Aurora\n/);
+    assert.ok(!readme.includes('{{THEME_NAME}}'));
+    assert.match(fs.readFileSync(path.join(out, 'AI_INSTRUCTIONS.md'), 'utf8'), /vondera theme check/);
+    assert.match(fs.readFileSync(path.join(out, 'AGENTS.md'), 'utf8'), /AI_INSTRUCTIONS\.md/);
+    assert.equal(fs.readFileSync(path.join(out, 'CLAUDE.md'), 'utf8'), '@AI_INSTRUCTIONS.md\n');
+    assert.deepEqual(Object.keys(theme.readThemeFiles(out)).filter((p) => /README|AI_|AGENTS|CLAUDE/.test(p)), [], 'docs are not theme source');
     await assert.rejects(theme.init(config, {}, 'mine', { log: quiet, cwd: dir, starters: [starter] }), /not empty/);
   });
 

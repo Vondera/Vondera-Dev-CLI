@@ -239,7 +239,8 @@ Images are https URLs or local .png/.jpg/.webp/.gif files (2 MB each), uploaded
 by push when the listing changed. Fields you leave out keep their current value.
 
   init <folder>       Copy Vondera's starter theme into a new folder, renamed
-                      (--name). It passes the check as is and handles RTL:
+                      (--name), with a README.md and AI_INSTRUCTIONS.md for AI
+                      assistants. It passes the check as is and handles RTL:
                       <html dir> follows the store language, CSS uses logical
                       properties (margin-inline-start, not margin-left)
   dev                 Sync the folder to a development copy on your Test Flight

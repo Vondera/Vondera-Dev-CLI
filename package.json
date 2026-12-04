@@ -1,6 +1,6 @@
 {
   "name": "vondera",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Vondera developer CLI: build, test and ship Vondera apps from the terminal",
   "type": "module",
   "bin": {

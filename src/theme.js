@@ -20,6 +20,8 @@ const STARTERS = [
   fileURLToPath(new URL('../templates/theme-starter/', import.meta.url)),
   fileURLToPath(new URL('../../../Themes/vondera-starter/', import.meta.url)),
 ];
+// README and AI instructions written next to a new theme ({{THEME_NAME}} filled in); never theme source.
+const THEME_DOCS = fileURLToPath(new URL('../templates/theme-docs/', import.meta.url));
 
 function findThemeDir(cwd = process.cwd()) {
   for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
@@ -115,10 +117,14 @@ export async function init(config, flags, folder, { log = console.log, cwd = pro
   const starter = starters.find((s) => fs.existsSync(path.join(s, 'layout', 'theme.liquid')));
   if (!starter) throw new CliError('The starter theme is missing from this install of the CLI.');
   copyDir(starter, dir);
-  renameTheme(dir, flags.name || path.basename(dir));
+  const name = flags.name || path.basename(dir);
+  renameTheme(dir, name);
+  for (const file of fs.readdirSync(THEME_DOCS)) {
+    fs.writeFileSync(path.join(dir, file), fs.readFileSync(path.join(THEME_DOCS, file), 'utf8').replaceAll('{{THEME_NAME}}', name));
+  }
   const data = { theme_id: flags.theme || '', store_id: flags.store || '' };
   writeThemeProject({ file: path.join(dir, THEME_FILE), data });
-  log(`Created ${folder} from Vondera's starter theme.`);
+  log(`Created ${folder} from Vondera's starter theme, with a README.md and AI_INSTRUCTIONS.md for AI assistants.`);
   log(`Next: cd ${folder}, then \`vondera theme push --create --name "My theme"\` or set "theme_id" in ${THEME_FILE}.`);
   return dir;
 }

@@ -173,7 +173,9 @@ vondera theme categories                       # the category ids a listing can 
 ```
 
 - `theme check` works for any developer account; `push`, `dev` and `submit` need an approved account.
-- `theme init` copies Vondera's starter theme. It passes `theme check` as is and carries no store data.
+- `theme init` copies Vondera's starter theme. It passes `theme check` as is and carries no store data. It also
+  writes a `README.md` for the theme and `AI_INSTRUCTIONS.md` (with `AGENTS.md` and `CLAUDE.md` pointing to it):
+  what Vondera's Liquid engine supports and the rules an AI assistant should follow. None of them are uploaded.
 - **Right-to-left stores:** the starter sets `<html dir>` from the store language (`localization.language.iso_code`)
   and its CSS uses logical properties (`margin-inline-start`, `padding-inline`, `inset-inline-end`) instead of
   left/right, so Arabic stores mirror without extra CSS. Keep both when you build on it.
