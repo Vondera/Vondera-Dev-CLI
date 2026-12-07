@@ -7,7 +7,8 @@ import { confirm, readProject, requireAppId, table, writeProject } from './proje
 /**
  * Extensions are declared in vondera.app.json:
  *   "extensions": [{ "name", "type": "block"|"embed", "target": "home"|"pdp"|"all",
- *                    "slot"?, "source": "extensions/banner.liquid", "metafield_namespaces"?, "id"? }]
+ *                    "slot"?, "source": "extensions/banner.liquid", "metafield_namespaces"?,
+ *                    "replaces"? (e.g. ["quantity_offers"] on a pdp_buybox_after embed), "id"? }]
  * `id` is filled in by `vondera ext push` the first time it creates the extension.
  */
 function context(flags, cwd) {
@@ -40,6 +41,8 @@ function payload(entry, source) {
     name: entry.name,
     source,
     metafield_namespaces: entry.metafield_namespaces || [],
+    // Only when declared: leaving it out keeps the value already on Vondera.
+    ...(Array.isArray(entry.replaces) ? { replaces: entry.replaces } : {}),
   };
 }
 
@@ -85,6 +88,7 @@ export async function pull(config, flags, { log = console.log, api = defaultApi,
       ...(e.slot ? { slot: e.slot } : {}),
       source,
       metafield_namespaces: e.metafield_namespaces || [],
+      ...(e.replaces?.length ? { replaces: e.replaces } : {}),
     };
     if (existing) Object.assign(existing, entry);
     else declared.push(entry);
