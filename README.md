@@ -145,6 +145,11 @@ On a published app, pushed changes stay pending until you submit an update for r
 | `vondera ext submit <name>` | Submits the draft for review. |
 | `vondera ext retire <name>` | Stops it rendering on every store (asks first). |
 
+An embed in the `pdp_buybox_after` slot that shows its own quantity breaks can add
+`"replaces": ["quantity_offers"]` to its entry in `vondera.app.json`. Vondera then
+hides its built-in quantity offers wherever that embed renders. `ext push` sends it
+and `ext pull` writes it back.
+
 #### Release
 
 | Command | What it does |
