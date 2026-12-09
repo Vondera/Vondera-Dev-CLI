@@ -34,6 +34,7 @@ const parse = () => parseArgs({
     'tunnel-url': { type: 'string' },
     clear: { type: 'boolean', default: false },
     create: { type: 'boolean', default: false },
+    force: { type: 'boolean', default: false },
     name: { type: 'string' },
     category: { type: 'string' },
     icon: { type: 'string' },
@@ -141,6 +142,7 @@ async function main() {
       if (sub === 'push') return theme.push(config, flags);
       if (sub === 'list') return theme.list(config, flags);
       if (sub === 'categories') return theme.categories(config, flags);
+      if (sub === 'listing') return theme.listing(config, flags);
       if (sub === 'open') return theme.open(config, flags);
       if (sub === 'submit') return theme.submit(config, flags, arg);
       if (sub === 'preview') return theme.preview(config, flags);

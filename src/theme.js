@@ -138,7 +138,7 @@ export async function check(config, flags, { log = console.log, api = defaultApi
   return report;
 }
 
-const LISTING_KEYS = ['description', 'thumbnail', 'screenshots', 'categories'];
+const LISTING_KEYS = ['description', 'thumbnail', 'screenshots', 'categories', 'storeSizes'];
 
 /**
  * The "listing" block of vondera.theme.json, images inlined, with the hash of what it would send.
@@ -205,6 +205,14 @@ async function pushListing(config, flags, project, { log, api }) {
   project.data.listing_pushed = hash;
   writeThemeProject(project);
   log('Listing updated (description, thumbnail, screenshots, categories).');
+}
+
+/** `theme listing`: send only the listing block (no new version). --force sends it even when unchanged. */
+export async function listing(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
+  const project = readThemeProject(cwd);
+  if (!project.data.listing) throw new CliError(`Add a "listing" block to ${THEME_FILE} first (\`vondera theme --help\`).`);
+  if (flags.force) delete project.data.listing_pushed;
+  await pushListing(config, flags, project, { log, api });
 }
 
 /** `theme categories`: the ids a listing's "categories" may use. */

@@ -185,6 +185,21 @@
     }
   });
 
+  /* Order note: saved while the shopper types (the cart forms send it too). */
+  let noteTimer;
+  document.addEventListener("input", (e) => {
+    const note = e.target.closest("[data-cart-note]");
+    if (!note) return;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => {
+      fetch(`${routes.cart}/update.js`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ note: note.value }),
+      }).catch(() => {});
+    }, 400);
+  });
+
   /* Cart page: quantity changes submit the update form. */
   $$("[data-cart-form]").forEach((form) => {
     form.addEventListener("change", (e) => {
@@ -278,16 +293,19 @@
   });
 
   /* ---------- Product recommendations ---------- */
+  const designMode = () => !!(window.Shopify && Shopify.designMode);
   $$("[data-recommendations]").forEach(async (el) => {
+    if ($(".card", el)) return; // already rendered by the server (the builder pre-renders it)
+    const drop = () => { if (!designMode()) el.closest(".shopify-section, section")?.remove(); };
     try {
       const res = await fetch(el.getAttribute("data-url"), { headers: { Accept: "text/html" } });
       if (!res.ok) throw new Error();
       const doc = new DOMParser().parseFromString(await res.text(), "text/html");
       const fresh = $("[data-recommendations]", doc);
       if (fresh && $(".card", fresh)) el.replaceWith(fresh);
-      else el.closest(".shopify-section, section")?.remove();
+      else drop();
     } catch (_) {
-      el.closest(".shopify-section, section")?.remove();
+      drop();
     }
   });
 

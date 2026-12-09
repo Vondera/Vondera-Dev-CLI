@@ -8,6 +8,8 @@
           {%- when 'text' -%}<div class="rte" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
           {%- when 'button' -%}
             {%- if block.settings.label != blank -%}<a class="button{% if block.settings.secondary %} button--secondary{% endif %}" href="{{ block.settings.link | default: routes.all_products_collection_url }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</a>{%- endif -%}
+          {%- when '@app' -%}
+            <div class="app-block" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{% render block %}</div>
         {%- endcase -%}
       {%- endfor -%}
     </div>
@@ -24,6 +26,7 @@
     { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 }
   ],
   "blocks": [
+    { "type": "@app" },
     { "type": "eyebrow", "name": "Small heading", "limit": 1, "settings": [{ "type": "text", "id": "text", "label": "Text", "default": "Our story" }] },
     {
       "type": "heading", "name": "Heading",

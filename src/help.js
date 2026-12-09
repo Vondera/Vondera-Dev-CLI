@@ -38,6 +38,7 @@ Themes (vondera.theme.json)
   theme check               Run the server's theme check and print the report
   theme push                Upload the folder as a new draft version
   theme list                Your themes, live versions and review status
+  theme listing             Update a theme's store listing (no new version)
   theme categories          Category ids a theme listing can use
   theme open                Open the theme in the developer portal
   theme preview             Print and open a preview link for your development copy
@@ -234,7 +235,9 @@ Examples
 Liquid themes (Shopify OS 2.0 layout). The folder's vondera.theme.json holds
 "theme_id", "store_id" (a Test Flight store) and, optionally, "listing":
   "listing": { "description": "…", "thumbnail": "listing/thumbnail.png",
-               "screenshots": ["listing/home.png"], "categories": ["fashion"] }
+               "screenshots": ["listing/home.png"], "categories": ["fashion"],
+               "storeSizes": ["one-product"] }
+"storeSizes" is optional: any of one-product, small, large.
 Images are https URLs or local .png/.jpg/.webp/.gif files (2 MB each), uploaded
 by push when the listing changed. Fields you leave out keep their current value.
 
@@ -248,6 +251,9 @@ by push when the listing changed. Fields you leave out keep their current value.
   check               Upload to the server's theme check and print the report
   push                Upload the folder as a new draft version (shows the check),
                       and the listing when it changed
+  listing             Send only the listing (description, thumbnail,
+                      screenshots, categories, store sizes), no new version; --force sends
+                      it even when unchanged
   list                Your themes with status and live version
   categories          The category ids "listing.categories" can use (up to 3)
   open                Open the theme (or all themes) in the developer portal

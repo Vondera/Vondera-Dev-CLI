@@ -87,6 +87,8 @@
                 </details>
               </div>
             {%- endif -%}
+          {%- when '@app' -%}
+            <div class="app-block" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>{% render block %}</div>
         {%- endcase -%}
       {%- endfor -%}
     </div>
@@ -111,6 +113,7 @@
     { "type": "checkbox", "id": "sticky_info", "label": "Keep details in view while scrolling", "default": true }
   ],
   "blocks": [
+    { "type": "@app" },
     { "type": "title", "name": "Title", "limit": 1, "settings": [] },
     { "type": "price", "name": "Price", "limit": 1, "settings": [] },
     { "type": "variant_picker", "name": "Variant picker", "limit": 1, "settings": [] },

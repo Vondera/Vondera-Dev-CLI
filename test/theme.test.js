@@ -137,6 +137,21 @@ describe('vondera theme', () => {
     await assert.rejects(theme.push(config, {}, { api, cwd: dir, log: quiet }), /vondera theme categories/);
   });
 
+  it('listing sends only the listing, once per change unless --force', async () => {
+    writeTheme({ theme_id: 'aurora', listing: { screenshots: ['https://cdn/s1.png'] } });
+    const { api, calls } = fakeApi({ 'GET /themes/aurora': { theme: { listing: { description: 'Kept' } } }, 'PUT /themes/aurora': {} });
+    await theme.listing(config, {}, { api, cwd: dir, log: quiet });
+    assert.deepEqual(calls.map((c) => c.method), ['GET', 'PUT'], 'no version is uploaded');
+    assert.equal(calls[1].body.listing.description, 'Kept');
+    calls.length = 0;
+    await theme.listing(config, {}, { api, cwd: dir, log: quiet });
+    assert.equal(calls.length, 0, 'unchanged listing is skipped');
+    await theme.listing(config, { force: true }, { api, cwd: dir, log: quiet });
+    assert.ok(calls.some((c) => c.method === 'PUT'), '--force sends it again');
+    writeTheme({ theme_id: 'aurora' });
+    await assert.rejects(theme.listing(config, {}, { api, cwd: dir, log: quiet }), /Add a "listing" block/);
+  });
+
   it('categories lists the ids', async () => {
     const logs = [];
     const { api } = fakeApi({ 'GET /themes/categories': [{ id: 'fashion', label: 'Fashion' }] });
