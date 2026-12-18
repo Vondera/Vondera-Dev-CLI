@@ -24,6 +24,11 @@
         <label for="{{ form_id }}-body">{{ 'contact.message' | t }} <span aria-hidden="true">*</span></label>
         <textarea class="input" id="{{ form_id }}-body" name="contact[body]" rows="5" maxlength="5000" required></textarea>
       </div>
+      {%- comment -%} Honeypot: hidden from people and screen readers; the server drops messages that fill it in. {%- endcomment -%}
+      <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+        <label for="{{ form_id }}-vd-website">Website</label>
+        <input id="{{ form_id }}-vd-website" type="text" name="contact[vd_website]" tabindex="-1" autocomplete="off">
+      </div>
       <button class="button" type="submit">{{ 'contact.send' | t }}</button>
     {%- endform -%}
   </div>

@@ -1,5 +1,20 @@
-{%- assign url = section.settings.video_url | strip -%}
+{%- comment -%}
+  A YouTube or Vimeo link, a direct video file (.mp4, .webm, .mov), or a video picked from the Media Gallery.
+  Nothing heavy loads before play: embeds show a poster (the cover, else YouTube's thumbnail) that theme.js
+  swaps for the player on click; files use the browser's own player.
+{%- endcomment -%}
+{%- assign url = section.settings.video | strip -%}
+{%- if url == blank -%}
+  {%- comment -%} Saved as a string, or as { url } by some editors. {%- endcomment -%}
+  {%- assign url = section.settings.video_url.url | default: section.settings.video_url | strip -%}
+{%- endif -%}
+{%- comment -%} Gallery links may be protocol-relative (//cdn…). {%- endcomment -%}
+{%- assign head = url | slice: 0, 2 -%}
+{%- if head == '//' -%}{%- assign url = 'https:' | append: url -%}{%- endif -%}
+{%- assign path = url | downcase | split: '?' | first | split: '#' | first -%}
 {%- assign embed = '' -%}
+{%- assign thumb = '' -%}
+{%- assign file = false -%}
 {%- if url contains 'youtube.com/watch?v=' -%}
   {%- assign id = url | split: 'v=' | last | split: '&' | first -%}
   {%- assign embed = 'https://www.youtube-nocookie.com/embed/' | append: id | append: '?autoplay=1&rel=0' -%}
@@ -12,19 +27,36 @@
 {%- elsif url contains 'vimeo.com/' -%}
   {%- assign id = url | split: 'vimeo.com/' | last | split: '?' | first | split: '/' | last -%}
   {%- assign embed = 'https://player.vimeo.com/video/' | append: id | append: '?autoplay=1' -%}
+{%- elsif path contains '.mp4' or path contains '.webm' or path contains '.mov' or path contains '.m4v' -%}
+  {%- assign scheme = url | downcase | split: '://' | first -%}
+  {%- if scheme == 'https' or scheme == 'http' -%}{%- assign file = true -%}{%- endif -%}
 {%- endif -%}
-{%- if embed != '' -%}
+{%- if embed contains 'youtube' -%}
+  {%- assign thumb = 'https://i.ytimg.com/vi/' | append: id | append: '/hqdefault.jpg' -%}
+{%- endif -%}
+{%- if embed != '' or file -%}
 <section class="section" style="{% render 'section-spacing', section: section %}">
   <div class="page-width">
     {%- if section.settings.heading != blank -%}<div class="section-header section-header--center"><h2>{{ section.settings.heading | escape }}</h2></div>{%- endif -%}
     <div class="video media" style="--ratio: {{ section.settings.ratio }}">
-      {%- if section.settings.cover != blank -%}
-        <button type="button" class="video__poster" data-video-poster data-src="{{ embed }}" aria-label="{{ 'sections.video.play' | t: title: section.settings.heading }}">
-          {%- render 'image', image: section.settings.cover, alt: '' -%}
+      {%- if file -%}
+        {%- comment -%} With a cover nothing loads until play; without one, only the first frame shows. {%- endcomment -%}
+        <video
+          src="{{ url | escape }}{% if section.settings.cover == blank %}#t=0.1{% endif %}"
+          controls
+          playsinline
+          preload="{% if section.settings.cover != blank %}none{% else %}metadata{% endif %}"
+          {% if section.settings.cover != blank %}poster="{{ section.settings.cover | image_url: width: 1600 }}"{% endif %}
+          aria-label="{{ section.settings.heading | default: 'Video' | escape }}"></video>
+      {%- else -%}
+        <button type="button" class="video__poster" data-video-poster data-src="{{ embed | escape }}" aria-label="{{ 'sections.video.play' | t: title: section.settings.heading }}">
+          {%- if section.settings.cover != blank -%}
+            {%- render 'image', image: section.settings.cover, alt: '' -%}
+          {%- elsif thumb != '' -%}
+            <img src="{{ thumb | escape }}" alt="" loading="lazy" decoding="async" width="480" height="360">
+          {%- endif -%}
           <span class="video__play">{% render 'icon', name: 'play' %}</span>
         </button>
-      {%- else -%}
-        <iframe src="{{ embed | replace: 'autoplay=1', 'autoplay=0' }}" title="{{ section.settings.heading | default: 'Video' | escape }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
       {%- endif -%}
     </div>
   </div>
@@ -35,8 +67,9 @@
 {
   "name": "Video",
   "settings": [
-    { "type": "video_url", "id": "video_url", "label": "YouTube or Vimeo link", "accept": ["youtube", "vimeo"] },
-    { "type": "image_picker", "id": "cover", "label": "Cover image", "info": "The video loads only when someone presses play." },
+    { "type": "video_url", "id": "video_url", "label": "Video link", "info": "A YouTube or Vimeo link, or a direct .mp4 link." },
+    { "type": "video", "id": "video", "label": "Or pick an uploaded video", "info": "An MP4 from your Media Gallery. It plays instead of the link." },
+    { "type": "image_picker", "id": "cover", "label": "Cover image", "info": "Shown until someone presses play. The video loads only then." },
     { "type": "text", "id": "heading", "label": "Heading" },
     { "type": "select", "id": "ratio", "label": "Shape", "default": "16 / 9", "options": [{ "value": "16 / 9", "label": "Wide" }, { "value": "9 / 16", "label": "Vertical" }, { "value": "1 / 1", "label": "Square" }] },
     { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 8, "unit": "px", "default": 48 },
