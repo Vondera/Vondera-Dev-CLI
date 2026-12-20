@@ -16,6 +16,8 @@ export function loadConfig(env = process.env) {
     portalUrl: (env.VONDERA_PORTAL_URL || PRODUCTION.portalUrl).replace(/\/+$/, ''),
     apiUrl: (env.VONDERA_API_URL || PRODUCTION.apiUrl).replace(/\/+$/, ''),
     firebaseApiKey: env.VONDERA_FIREBASE_API_KEY || PRODUCTION.firebaseApiKey,
+    // A saved session passed through the environment (CI, agents); wins over credentials.json.
+    credentials: env.VONDERA_CREDENTIALS,
     configDir:
       env.VONDERA_CONFIG_DIR ||
       path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'vondera'),

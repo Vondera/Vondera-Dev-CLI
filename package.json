@@ -1,6 +1,6 @@
 {
   "name": "vondera",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Vondera developer CLI: build, test and ship Vondera apps from the terminal",
   "type": "module",
   "bin": {
@@ -19,13 +19,30 @@
   },
   "scripts": {
     "test": "node --test",
-    "sync-starter": "node scripts/sync-starter-theme.js"
+    "sync-starter": "node scripts/sync-starter-theme.js",
+    "prepublishOnly": "node --test"
   },
   "keywords": [
     "vondera",
     "cli",
     "plugin",
-    "developer"
+    "developer",
+    "ecommerce",
+    "themes",
+    "apps"
   ],
-  "license": "MIT"
+  "homepage": "https://github.com/Vondera/Vondera-Dev-CLI#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vondera/Vondera-Dev-CLI.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Vondera/Vondera-Dev-CLI/issues"
+  },
+  "author": "Vondera",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

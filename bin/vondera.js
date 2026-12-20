@@ -3,12 +3,16 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import * as apps from '../src/apps.js';
 import { CliError } from '../src/auth.js';
-import { login, logout, whoami } from '../src/commands.js';
+import { authExport, login, logout, whoami } from '../src/commands.js';
 import { loadConfig } from '../src/config.js';
+import { classify, UsageError } from '../src/errors.js';
 import { clearDev, dev } from '../src/dev.js';
+import { doctor } from '../src/doctor.js';
 import * as ext from '../src/ext.js';
 import * as info from '../src/info.js';
 import { init } from '../src/init.js';
+import { commandKey, errorDocument, READ_ONLY, shape, STREAMING } from '../src/json.js';
+import { printJson, setJson } from '../src/output.js';
 import { COMMAND_HELP, helpFor } from '../src/help.js';
 import { readProject } from '../src/project.js';
 import * as release from '../src/release.js';
@@ -47,6 +51,7 @@ const parse = () => parseArgs({
     'no-push': { type: 'boolean', default: false },
     push: { type: 'boolean', default: false },
     yes: { type: 'boolean', short: 'y', default: false },
+    json: { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
     version: { type: 'boolean', short: 'v', default: false },
   },
@@ -57,7 +62,7 @@ const config = loadConfig();
 function unknown(what) {
   const [name] = what.split(' ');
   const hint = name in COMMAND_HELP ? `vondera ${name} --help` : 'vondera --help';
-  throw new CliError(`Unknown command: ${what.trim()}\nRun \`${hint}\` for the list.`);
+  throw new UsageError(`Unknown command: ${what.trim()}\nRun \`${hint}\` for the list.`);
 }
 
 async function runDev() {
@@ -89,17 +94,40 @@ async function main() {
     parsed = parse();
   } catch (error) {
     // Node's message runs on about '--' positionals; the first sentence is the useful part.
-    throw new CliError(`${error.message.split('. ')[0]}.\nRun \`vondera --help\` for the options.`);
+    throw new UsageError(`${error.message.split('. ')[0]}.\nRun \`vondera --help\` for the options.`);
   }
   flags = parsed.values;
   [command, sub, arg] = parsed.positionals;
-  if (flags.version) return console.log(version);
+  if (flags.version) return flags.json ? printJson({ version }) : console.log(version);
   if (command === 'help') return console.log(helpFor(sub));
   if (flags.help || !command) return console.log(helpFor(command));
+  if (!flags.json) return dispatch();
+
+  // --json: one document on stdout. Log lines of read commands are dropped, others go to stderr.
+  const key = commandKey(command, sub, flags);
+  if (STREAMING.has(key)) throw new UsageError(`--json is not supported by \`vondera ${key}\`: it runs until you stop it.`);
+  const log = console.log;
+  console.log = READ_ONLY.has(key) ? () => {} : (...args) => console.error(...args);
+  const collected = [];
+  let result;
+  try {
+    result = await dispatch({ collect: collected });
+  } finally {
+    console.log = log;
+  }
+  const document = shape(key, result, { flags, sub, config, collected });
+  if (document !== undefined) printJson(document);
+}
+
+async function dispatch({ collect } = {}) {
   switch (command) {
     case 'login': return login(config, { browser: !flags['no-browser'] });
     case 'logout': return logout(config);
     case 'whoami': return whoami(config);
+    case 'doctor': return doctor(config, flags);
+    case 'auth':
+      if (sub === 'export') return authExport(config);
+      return unknown(`auth ${sub ?? ''}`);
     case 'init': return init(config, sub, flags);
     case 'dev': return runDev();
     case 'trigger': return trigger(config, flags, sub);
@@ -119,7 +147,7 @@ async function main() {
       const extFlags = { ...flags, push: !flags['no-push'] };
       if (sub === 'list') return ext.list(config, flags);
       if (sub === 'pull') return ext.pull(config, flags);
-      if (sub === 'validate') return ext.validate(config, flags, arg);
+      if (sub === 'validate') return ext.validate(config, flags, arg, { collect });
       if (sub === 'push') return ext.push(config, flags, arg);
       if (sub === 'dev') {
         if (!arg) throw new CliError('Usage: vondera ext dev <name>');
@@ -159,9 +187,18 @@ async function main() {
   }
 }
 
+// Flags are parsed inside main(), so a failed parse still needs to know about --json.
+const wantsJson = process.argv.slice(2).includes('--json');
+setJson(wantsJson);
 try {
   await main();
 } catch (error) {
-  console.error(error instanceof CliError ? error.message : error);
-  process.exitCode = 1;
+  const failure = classify(error);
+  if (wantsJson) {
+    printJson(errorDocument(failure, error));
+    if (!(error instanceof CliError)) console.error(error); // unexpected: keep the stack on stderr
+  } else {
+    console.error(error instanceof CliError ? error.message : error);
+  }
+  process.exitCode = failure.exit;
 }

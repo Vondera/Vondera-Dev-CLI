@@ -33,13 +33,13 @@ describe('vondera --version / --help', () => {
 
   it('reports a mistyped option without a stack trace', () => {
     const result = run('--nope');
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 2);
     assert.equal(result.stderr.trim(), "Unknown option '--nope'.\nRun `vondera --help` for the options.");
   });
 
   it('points an unknown subcommand at that command\'s help', () => {
     const result = run('ext', 'nope');
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 2);
     assert.match(result.stderr, /Run `vondera ext --help`/);
   });
 });

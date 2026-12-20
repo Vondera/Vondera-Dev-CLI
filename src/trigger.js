@@ -1,5 +1,5 @@
 import { api as defaultApi } from './api.js';
-import { CliError } from './auth.js';
+import { UsageError } from './errors.js';
 import { readProject, requireAppId, table } from './project.js';
 
 export const LIFECYCLE_ACTIONS = ['install', 'uninstall', 'form_update', 'fulfill'];
@@ -19,8 +19,8 @@ export async function trigger(config, flags, name, { log = console.log, api = de
     log(`  ${LIFECYCLE_ACTIONS.join(', ')}`);
     log('\nWebhook events:');
     log(table(events.map((e) => ({ event: e.event, title: e.title })), ['event', 'title']));
-    if (!name && !flags.list) throw new CliError('Usage: vondera trigger <event|endpoint> [--store <id>]');
-    return null;
+    if (!name && !flags.list) throw new UsageError('Usage: vondera trigger <event|endpoint> [--store <id>]');
+    return { lifecycle: LIFECYCLE_ACTIONS, events };
   }
 
   const storeId = flags.store || project.data.store_id;

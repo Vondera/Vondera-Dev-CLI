@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { CliError } from './auth.js';
+import { UsageError } from './errors.js';
+import { isJson } from './output.js';
 
 export const PROJECT_FILE = 'vondera.app.json';
 
@@ -35,7 +37,7 @@ export function writeProject(project) {
 export function requireAppId(flags, project) {
   const appId = flags.app || project.data.app_id;
   if (!appId) {
-    throw new CliError('Which app? Pass --app <id>, or run `vondera app pull --app <id>` to link this folder (`vondera apps` lists ids).');
+    throw new UsageError('Which app? Pass --app <id>, or run `vondera app pull --app <id>` to link this folder (`vondera apps` lists ids).');
   }
   return appId;
 }
@@ -52,7 +54,7 @@ export function table(rows, columns) {
  * ask → the typed answer (or `fallback` on Enter); choose → index of the picked option.
  */
 export const terminalPrompt = {
-  interactive: () => Boolean(process.stdin.isTTY),
+  interactive: () => !isJson() && Boolean(process.stdin.isTTY),
   async ask(question, fallback = '') {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     try {
@@ -74,8 +76,9 @@ export const terminalPrompt = {
 
 export async function confirm(question, { yes = false } = {}) {
   if (yes) return true;
-  if (!process.stdin.isTTY) {
-    throw new CliError('Not an interactive terminal: re-run with --yes to confirm.');
+  // --json never prompts: a prompt would land in the JSON stream.
+  if (isJson() || !process.stdin.isTTY) {
+    throw new UsageError('Not an interactive terminal: re-run with --yes to confirm.', 'CONFIRMATION_REQUIRED');
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {

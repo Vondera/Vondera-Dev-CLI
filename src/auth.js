@@ -3,16 +3,58 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
-export class CliError extends Error {}
+import { CliError, EXIT } from './errors.js';
 
-const NOT_LOGGED_IN = 'You are not logged in. Run `vondera login`.';
-const SESSION_ENDED = 'Your CLI session ended (signed out or revoked). Run `vondera login`.';
+export { CliError };
+
+const notLoggedIn = () => new CliError('You are not logged in. Run `vondera login` (in CI: set VONDERA_CREDENTIALS, see `vondera auth --help`).', { exitCode: EXIT.NOT_LOGGED_IN, code: 'NOT_LOGGED_IN' });
+const sessionEnded = (fromEnv) => new CliError(
+  fromEnv
+    ? 'The session in VONDERA_CREDENTIALS ended (signed out or revoked). Run `vondera login`, then `vondera auth export` for a new value.'
+    : 'Your CLI session ended (signed out or revoked). Run `vondera login`.',
+  { exitCode: EXIT.NOT_LOGGED_IN, code: 'SESSION_ENDED' },
+);
 
 function credentialsPath(config) {
   return path.join(config.configDir, 'credentials.json');
 }
 
+// Env sessions are refreshed in memory only (never written to disk); keep the token for the whole run.
+const envSessions = new WeakMap();
+
+/**
+ * VONDERA_CREDENTIALS: the saved session as JSON (or base64 of it) for CI and agents. It wins over the file.
+ * Only `refreshToken` is required; the environment fields default to this run's config.
+ */
+function readEnvCredentials(config) {
+  if (envSessions.has(config)) return envSessions.get(config);
+  let parsed;
+  try {
+    const raw = config.credentials.trim();
+    parsed = JSON.parse(raw.startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8'));
+  } catch {
+    parsed = null;
+  }
+  if (!parsed?.refreshToken) {
+    throw new CliError(
+      'VONDERA_CREDENTIALS is not a session. Set it to the output of `vondera auth export`.',
+      { exitCode: EXIT.NOT_LOGGED_IN, code: 'INVALID_CREDENTIALS' },
+    );
+  }
+  const credentials = {
+    apiUrl: config.apiUrl,
+    portalUrl: config.portalUrl,
+    firebaseApiKey: config.firebaseApiKey,
+    ...parsed,
+  };
+  envSessions.set(config, credentials);
+  return credentials;
+}
+
+export const usesEnvCredentials = (config) => Boolean(config.credentials?.trim());
+
 export function readCredentials(config) {
+  if (usesEnvCredentials(config)) return readEnvCredentials(config);
   try {
     return JSON.parse(fs.readFileSync(credentialsPath(config), 'utf8'));
   } catch {
@@ -126,7 +168,7 @@ export async function exchangeCustomToken(config, token, fetchImpl = fetch) {
 /** A valid ID token, refreshed (and re-saved) when it is within a minute of expiry. */
 export async function getIdToken(config, { fetchImpl = fetch, now = Date.now() } = {}) {
   const credentials = readCredentials(config);
-  if (!credentials?.refreshToken) throw new CliError(NOT_LOGGED_IN);
+  if (!credentials?.refreshToken) throw notLoggedIn();
   if (credentials.idToken && credentials.expiresAt - 60_000 > now) return credentials;
 
   let json;
@@ -140,8 +182,8 @@ export async function getIdToken(config, { fetchImpl = fetch, now = Date.now() }
   } catch (error) {
     // Revoked (revoke-all, password change), disabled or deleted account.
     if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND/.test(error.firebaseCode || '')) {
-      deleteCredentials(config);
-      throw new CliError(SESSION_ENDED);
+      if (!usesEnvCredentials(config)) deleteCredentials(config);
+      throw sessionEnded(usesEnvCredentials(config));
     }
     throw error;
   }
@@ -151,7 +193,8 @@ export async function getIdToken(config, { fetchImpl = fetch, now = Date.now() }
     refreshToken: json.refresh_token,
     expiresAt: now + Number(json.expires_in) * 1000,
   };
-  saveCredentials(config, refreshed);
+  if (usesEnvCredentials(config)) envSessions.set(config, refreshed);
+  else saveCredentials(config, refreshed);
   return refreshed;
 }
 

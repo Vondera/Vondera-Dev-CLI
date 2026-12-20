@@ -7,6 +7,8 @@ Account
   login                     Sign in through the developer portal (browser)
   logout                    Remove the saved session from this computer
   whoami                    Show the signed-in developer
+  doctor                    Check your setup and print the command that fixes each problem
+  auth export               Print the session for CI (VONDERA_CREDENTIALS)
 
 Apps
   apps                      Your apps and their ids (also: app list)
@@ -61,11 +63,18 @@ Insights
 Global options
   --app <id>                App to act on (default: app_id in vondera.app.json)
   -y, --yes                 Skip confirmation prompts
+  --json                    One JSON document on stdout, never prompts (scripts, CI, AI agents)
   -v, --version             Print the CLI version
   -h, --help                Show help
 
+Exit codes
+  0 ok   1 error   2 usage (also: re-run with --yes)   3 not logged in
+  4 not approved / not allowed in the CLI   5 check or validation failed
+
 Environment
+  VONDERA_CREDENTIALS       A session from \`vondera auth export\`, instead of \`vondera login\` (CI)
   VONDERA_API_URL, VONDERA_PORTAL_URL, VONDERA_FIREBASE_API_KEY  point at staging or a local backend`;
+
 
 const APP_OPTION = '  --app <id>          App to act on (default: app_id in vondera.app.json)';
 
@@ -89,7 +98,40 @@ Removes the saved session from this computer. To end every session, use
 
   whoami: `Usage: vondera whoami
 
-Shows the developer account and API the CLI is signed in to.`,
+Shows the developer account and API the CLI is signed in to.
+
+--json: { "name", "email", "api" }`,
+
+  doctor: `Usage: vondera doctor
+
+Read-only setup check. Prints one line per check (✓ ok, ! warning, ✗ failed,
+- skipped) with the command that fixes it: Node version, login, developer
+approval, API, vondera.app.json and app_id, Test Flight store, and, where they
+apply, the plugin's .env, package.json, local port and cloudflared, or the
+theme's required files and theme_id. Nothing is changed. Exit code 5 when any
+check fails (see \`vondera --help\`), otherwise 0.
+
+--json: { "ok", "checks": [{ "id", "status": "ok|warn|fail|skip", "detail", "fix" }] }`,
+
+  auth: `Usage: vondera auth export
+
+Headless sign-in for CI and AI agents, which cannot approve a browser prompt.
+
+  export              Print the saved session as one JSON line on stdout
+
+Run \`vondera login\` on a computer you trust, then store the output as a secret
+named VONDERA_CREDENTIALS. When that variable is set, every command uses it
+instead of ~/.config/vondera/credentials.json and never writes it to disk.
+
+  vondera auth export | gh secret set VONDERA_CREDENTIALS
+
+It is a long-lived session of yours: anyone holding it can use the developer
+API as you, with the same limits as any CLI session (no credential reveal or
+rotation, payouts, account settings or app deletion). Treat it like a password.
+To revoke it, use "Sign out all sessions" in the developer portal; then log in
+and export again. Unset the variable on machines that should not have access.
+
+Value: the JSON from \`export\`, or its base64. Only "refreshToken" is required.`,
 
   init: `Usage: vondera init <folder> [--app <id> | --create] [options]
 
@@ -101,7 +143,9 @@ uninstall and signed-webhook routes, linked to an app:
   (neither)           Pick an app or create one; in scripts, nothing is linked
 
 A linked folder gets the app's settings in vondera.app.json, its client id in
-.env.example, and your Test Flight store if you have exactly one.
+.env.example, and your Test Flight store if you have exactly one. It also writes
+AI_INSTRUCTIONS.md (with AGENTS.md and CLAUDE.md pointing to it) for AI
+assistants; they are never uploaded.
 
 Options
   --name <text>       New app's name (default: the folder name)
@@ -150,7 +194,10 @@ ${APP_OPTION}
 
 Examples
   vondera trigger orders.created
-  vondera trigger install --store abc123`,
+  vondera trigger install --store abc123
+
+--json: { "ok", "event", "store_id", "result" } (exit 1 when the delivery failed)
+        --list: { "lifecycle": [names], "events": [{ "event", "title" }] }`,
 
   app: `Usage: vondera app <command> [options]
 
@@ -180,7 +227,13 @@ Examples
   vondera app create --name "Order Sync" --category automation
   vondera app info --app abc123
   vondera app pull --app abc123
-  vondera app push -y`,
+  vondera app push -y
+
+--json (push needs --yes; it never prompts)
+  app list   { "apps": [...] }, same as \`vondera apps\`
+  app info   { "app": { id, name, slug, status, version, scopes, … } }
+  app diff   { "app_id", "in_sync", "changes": [{ "section", "fields": [names] }] }
+  app push   { "pushed": [{ "section", "fields": [names] }] }`,
 
   ext: `Usage: vondera ext <command> [name] [options]
 
@@ -202,7 +255,13 @@ ${APP_OPTION}
 Examples
   vondera ext pull
   vondera ext dev "Size chart"
-  vondera ext submit "Size chart"`,
+  vondera ext submit "Size chart"
+
+--json
+  ext list      { "extensions": [{ id, name, type, target, reviewStatus, draftVersion, liveVersion, … }] }
+  ext validate  { "ok", "extensions": [{ "name", "ok", "problems": [text], "javascript_stripped" }] }
+                (exit 5 when something is invalid)
+  ext dev is not available with --json. retire needs --yes.`,
 
   release: `Usage: vondera release <command> [options]
 
@@ -228,7 +287,12 @@ Examples
   vondera release publish
   vondera release update --notes "Adds products:write for stock sync"
   vondera release update --push -y --notes "Release from CI"
-  vondera release cancel abc123`,
+  vondera release cancel abc123
+
+--json (publish, update, submit and cancel need --yes; they never prompt)
+  status    { "app", "pending_fields": [names], "checklist": { completedSteps, totalSteps,
+            readyForPublish, steps: [{ field, message, completed, optional }] }, "requests": [...] }
+  publish / update / submit   { "request": { id, request_type, requested_version, status, … } }`,
 
   theme: `Usage: vondera theme <command> [options]
 
@@ -279,16 +343,30 @@ Examples
   vondera theme dev
   vondera theme check
   vondera theme submit --notes "Fixed mobile header"
-  vondera theme pull 3 --yes`,
+  vondera theme pull 3 --yes
+
+--json
+  check       { "ok", "errors": [Finding], "warnings": [Finding], "hints": [Finding], "stats": { files, bytes } }
+              Finding = { "file": path|null, "line": number|null, "message", … }
+              Printed whether or not the check passed; exit 5 when it failed (the
+              document then also has an "error" object). \`push\` prints the same
+              under "check" when the server refuses the upload.
+  list        { "themes": [...] }
+  categories  { "categories": [{ "id", "name" }] }
+  push, submit, … { "ok": true, "result": … }. dev is not available with --json.`,
 
   apps: `Usage: vondera apps
 
 Lists your apps with their ids, status, version and category.
-Create one with \`vondera app create\`; inspect one with \`vondera app info\`.`,
+Create one with \`vondera app create\`; inspect one with \`vondera app info\`.
+
+--json: { "apps": [{ "id", "name", "status", "version", "category" }] }`,
 
   stores: `Usage: vondera stores
 
-Lists your Test Flight stores. Add stores in the developer portal (Testing stores).`,
+Lists your Test Flight stores. Add stores in the developer portal (Testing stores).
+
+--json: { "stores": [{ "id", "name", "country", "email" }] }`,
 
   stats: `Usage: vondera stats [--app <id>] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
 
@@ -296,11 +374,17 @@ Installs, uninstalls, churn, revenue, listing views and conversion for one app
 (--app, or the linked folder) or for all your apps.
 
 Example
-  vondera stats --from 2026-11-01 --to 2026-11-30`,
+  vondera stats --from 2026-11-01 --to 2026-11-30
+
+--json: { "app_id": string|null, "totalInstalls", "activeInstalls", "lifetimeInstalls",
+          "totalUninstalls", "churnRate", "totalRevenue", "totalViews", "conversionRate" }`,
 
   reviews: `Usage: vondera reviews [--app <id>] [--page <n>]
 
-Merchant reviews for an app, 10 per page.`,
+Merchant reviews for an app, 10 per page.
+
+--json: { "app_id", "items": [{ "rating", "storeName", "comment", "createdAt", "edited" }],
+          "currentPage", "totalPages", "totalItems" }`,
 };
 
 /** Help for one command, or the overview when the command is unknown or missing. */

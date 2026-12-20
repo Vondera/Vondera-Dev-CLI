@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { api as defaultApi } from './api.js';
 import { CliError } from './auth.js';
+import { EXIT } from './errors.js';
 import { confirm, readProject, requireAppId, table, writeProject } from './project.js';
 
 /**
@@ -66,6 +67,7 @@ export async function list(config, flags, { log = console.log, api = defaultApi,
     })),
     ['name', 'type', 'target', 'status', 'draft', 'live', 'id'],
   ));
+  return extensions;
 }
 
 /** Writes each live (non-retired) extension's draft source to extensions/ and declares it. */
@@ -118,7 +120,7 @@ export async function check(config, appId, project, entry, { log = console.log, 
   } else {
     log(`  ✓ ${entry.name} is valid. Preview: ${outFile}`);
   }
-  return { ok: validation?.valid !== false && problems.length === 0, outFile };
+  return { ok: validation?.valid !== false && problems.length === 0, outFile, problems, javascriptStripped: Boolean(validation?.javascriptStripped) };
 }
 
 export async function validate(config, flags, name, opts = {}) {
@@ -126,8 +128,12 @@ export async function validate(config, flags, name, opts = {}) {
   const targets = name ? [findDeclared(declared, name)] : declared;
   if (targets.length === 0) throw new CliError('No extensions declared in vondera.app.json.');
   let ok = true;
-  for (const entry of targets) ok = (await check(config, appId, project, entry, opts)).ok && ok;
-  if (!ok) process.exitCode = 1;
+  for (const entry of targets) {
+    const result = await check(config, appId, project, entry, opts);
+    opts.collect?.push({ name: entry.name, ok: result.ok, problems: result.problems, javascript_stripped: result.javascriptStripped });
+    ok = result.ok && ok;
+  }
+  if (!ok) process.exitCode = EXIT.CHECK_FAILED;
   return ok;
 }
 

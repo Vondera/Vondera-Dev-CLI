@@ -32,3 +32,9 @@ your tunnel.
 
 Store tokens are kept in `data/installs.json`. Use a real database before you
 go live.
+
+## Working with an AI assistant
+
+`AI_INSTRUCTIONS.md` (and `AGENTS.md` / `CLAUDE.md`, which point to it) tell AI
+coding assistants how this app works and what they must not run, such as
+`vondera app push` or `vondera release`. They are never uploaded to Vondera.

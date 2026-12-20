@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api as defaultApi } from './api.js';
 import { CliError } from './auth.js';
+import { EXIT, UsageError } from './errors.js';
 import { readProject, requireAppId, table, terminalPrompt } from './project.js';
 
 const DEFAULT_ICON = fileURLToPath(new URL('../assets/default-icon.png', import.meta.url));
@@ -29,10 +30,10 @@ async function resolveCategory(config, wanted, { api, prompt }) {
   if (wanted) {
     const match = categories.find((c) => c.key === wanted || c.name?.toLowerCase() === String(wanted).toLowerCase());
     if (match) return match.key;
-    throw new CliError(`Unknown category "${wanted}". Choose one of: ${categories.map((c) => c.key).join(', ')}`);
+    throw new UsageError(`Unknown category "${wanted}". Choose one of: ${categories.map((c) => c.key).join(', ')}`);
   }
   if (!prompt.interactive()) {
-    throw new CliError(`Pass --category <key>: ${categories.map((c) => c.key).join(', ')}`);
+    throw new UsageError(`Pass --category <key>: ${categories.map((c) => c.key).join(', ')}`);
   }
   const index = await prompt.choose('Category:', categories.map((c) => `${c.name} (${c.key})`));
   return categories[index].key;
@@ -45,7 +46,7 @@ async function resolveCategory(config, wanted, { api, prompt }) {
 export async function createApp(config, { name, category, icon } = {}, { api = defaultApi, prompt = terminalPrompt, cwd, log = console.log } = {}) {
   let appName = String(name || '').trim();
   if (!appName) {
-    if (!prompt.interactive()) throw new CliError('Pass --name <app name>.');
+    if (!prompt.interactive()) throw new UsageError('Pass --name <app name>.');
     appName = (await prompt.ask('App name:')).trim();
     if (!appName) throw new CliError('An app needs a name.');
   }
@@ -84,8 +85,8 @@ export async function fetchApp(config, appId, api = defaultApi) {
   try {
     return await api(config, `/apps/${appId}`);
   } catch (error) {
-    if (error.status === 404) throw new CliError(`No app with id ${appId}. \`vondera apps\` lists yours.`);
-    if (error.status === 403) throw new CliError(`App ${appId} belongs to another developer.`);
+    if (error.status === 404) throw new CliError(`No app with id ${appId}. \`vondera apps\` lists yours.`, { code: 'NOT_FOUND' });
+    if (error.status === 403) throw new CliError(`App ${appId} belongs to another developer.`, { exitCode: EXIT.FORBIDDEN, code: 'FORBIDDEN' });
     throw error;
   }
 }

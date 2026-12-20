@@ -1,4 +1,5 @@
 import { api as defaultApi } from './api.js';
+import { UsageError } from './errors.js';
 import { readProject, table } from './project.js';
 
 export async function apps(config, flags, { log = console.log, api = defaultApi } = {}) {
@@ -7,6 +8,7 @@ export async function apps(config, flags, { log = console.log, api = defaultApi 
     list.map((a) => ({ id: a.id, name: a.name, status: a.status, version: a.version, category: a.category })),
     ['id', 'name', 'status', 'version', 'category'],
   ));
+  return list;
 }
 
 export async function stores(config, flags, { log = console.log, api = defaultApi } = {}) {
@@ -15,6 +17,7 @@ export async function stores(config, flags, { log = console.log, api = defaultAp
     list.map((s) => ({ id: s.store_id, name: s.store_name, country: s.country, email: s.store_email })),
     ['id', 'name', 'country', 'email'],
   ));
+  return list;
 }
 
 const num = (v) => (typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-');
@@ -41,7 +44,7 @@ export async function stats(config, flags, { log = console.log, api = defaultApi
 
 export async function reviews(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
   const appId = flags.app || readProject(cwd).data.app_id;
-  if (!appId) throw new Error('Pass --app <id> or run inside a linked folder.');
+  if (!appId) throw new UsageError('Pass --app <id> or run inside a linked folder.');
   const page = Number(flags.page) || 1;
   const data = await api(config, `/apps/${appId}/reviews?pageNo=${page}&limit=10`);
   for (const r of data?.items || []) {

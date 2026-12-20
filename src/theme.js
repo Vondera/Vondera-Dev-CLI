@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { api as defaultApi } from './api.js';
 import { CliError } from './auth.js';
+import { EXIT, UsageError } from './errors.js';
 import { openInBrowser } from './commands.js';
 import { table } from './project.js';
 import { inlineImages } from './sync.js';
@@ -50,7 +51,7 @@ function writeThemeProject(project) {
 
 function themeId(flags, project) {
   const id = flags.theme || project.data.theme_id;
-  if (!id) throw new CliError(`Which theme? Pass --theme <id>, or set "theme_id" in ${THEME_FILE} (\`vondera theme list\` shows ids).`);
+  if (!id) throw new UsageError(`Which theme? Pass --theme <id>, or set "theme_id" in ${THEME_FILE} (\`vondera theme list\` shows ids).`);
   return id;
 }
 
@@ -111,7 +112,7 @@ function renameTheme(dir, name) {
 
 /** `theme init <folder>`: a copy of Vondera's starter theme, renamed. */
 export async function init(config, flags, folder, { log = console.log, cwd = process.cwd(), starters = STARTERS } = {}) {
-  if (!folder) throw new CliError('Usage: vondera theme init <folder> [--theme <id>] [--store <id>]');
+  if (!folder) throw new UsageError('Usage: vondera theme init <folder> [--theme <id>] [--store <id>]');
   const dir = path.resolve(cwd, folder);
   if (fs.existsSync(dir) && fs.readdirSync(dir).length) throw new CliError(`${dir} is not empty.`);
   const starter = starters.find((s) => fs.existsSync(path.join(s, 'layout', 'theme.liquid')));
@@ -134,7 +135,9 @@ export async function check(config, flags, { log = console.log, api = defaultApi
   const project = readThemeProject(cwd);
   const report = await api(config, '/themes/check', { method: 'POST', body: { files: readThemeFiles(project.dir) } });
   printReport(report, log);
-  if (!report.ok) throw new CliError('Fix the errors above, then run `vondera theme check` again.');
+  if (!report.ok) {
+    throw new CliError('Fix the errors above, then run `vondera theme check` again.', { exitCode: EXIT.CHECK_FAILED, code: 'CHECK_FAILED', details: report });
+  }
   return report;
 }
 
@@ -149,7 +152,7 @@ function listingBody(project, current = {}) {
   if (!local) return null;
   if (typeof local !== 'object' || Array.isArray(local)) throw new CliError(`"listing" in ${THEME_FILE} must be an object.`);
   const unknown = Object.keys(local).filter((k) => !LISTING_KEYS.includes(k));
-  if (unknown.length) throw new CliError(`Unknown listing field(s) in ${THEME_FILE}: ${unknown.join(', ')}. Use ${LISTING_KEYS.join(', ')}.`);
+  if (unknown.length) throw new UsageError(`Unknown listing field(s) in ${THEME_FILE}: ${unknown.join(', ')}. Use ${LISTING_KEYS.join(', ')}.`);
   const listing = inlineImages({ ...local }, project.dir);
   // Hash the file's listing (image bytes included), not the merged one, so a portal edit isn't undone.
   const hash = createHash('sha256').update(JSON.stringify(listing)).digest('hex').slice(0, 16);
@@ -344,6 +347,7 @@ export async function list(config, flags, { log = console.log, api = defaultApi 
     })),
     ['id', 'name', 'status', 'live', 'versions'],
   ));
+  return themes;
 }
 
 /** `theme open`: the theme's page in the developer portal. */
@@ -366,7 +370,7 @@ export async function preview(config, flags, { log = console.log, api = defaultA
   const project = readThemeProject(cwd);
   const id = themeId(flags, project);
   const storeId = flags.store || project.data.store_id;
-  if (!storeId) throw new CliError(`Which Test Flight store? Pass --store <id> or set "store_id" in ${THEME_FILE}.`);
+  if (!storeId) throw new UsageError(`Which Test Flight store? Pass --store <id> or set "store_id" in ${THEME_FILE}.`);
   const result = await api(config, `/themes/${id}/development/${encodeURIComponent(storeId)}/preview`, { method: 'POST' });
   if (!result?.ready) throw new CliError('Previews are not available on this server yet.');
   const url = result.url || `your store's URL + ?${result.query}`;
@@ -383,7 +387,7 @@ export async function dev(config, flags, { log = console.log, api = defaultApi, 
   const project = readThemeProject(cwd);
   const id = themeId(flags, project);
   const storeId = flags.store || project.data.store_id;
-  if (!storeId) throw new CliError(`Which Test Flight store? Pass --store <id> or set "store_id" in ${THEME_FILE} (\`vondera stores\` lists them).`);
+  if (!storeId) throw new UsageError(`Which Test Flight store? Pass --store <id> or set "store_id" in ${THEME_FILE} (\`vondera stores\` lists them).`);
   const base = `/themes/${id}/development/${encodeURIComponent(storeId)}`;
   const fullSync = async () => {
     const result = await api(config, base, { method: 'PUT', body: { files: readThemeFiles(project.dir) } });

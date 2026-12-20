@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { api as defaultApi } from './api.js';
 import { createApp, fetchApp, pickOrCreateApp } from './apps.js';
 import { CliError } from './auth.js';
+import { UsageError } from './errors.js';
 import { PROJECT_FILE, terminalPrompt } from './project.js';
 import { fetchRemoteSettings } from './sync.js';
 
 const TEMPLATE_DIR = fileURLToPath(new URL('../templates/plugin/', import.meta.url));
+// AI_INSTRUCTIONS.md, AGENTS.md and CLAUDE.md for AI assistants; written next to the plugin, never uploaded.
+const DOCS_DIR = fileURLToPath(new URL('../templates/plugin-docs/', import.meta.url));
 // npm strips dotfiles like .gitignore from published packages, so the template keeps them undotted.
 const RENAMES = { gitignore: '.gitignore', 'env.example': '.env.example' };
 
@@ -32,7 +35,7 @@ function copyTemplate(from, to, vars) {
  *   neither      pick or create in a terminal; unlinked when not interactive
  */
 async function resolveApp(config, flags, { api, prompt, log, cwd, defaultName }) {
-  if (flags.app && flags.create) throw new CliError('Use either --app <id> or --create, not both.');
+  if (flags.app && flags.create) throw new UsageError('Use either --app <id> or --create, not both.');
   if (flags.app) return { app: await fetchApp(config, flags.app, api), created: false };
   if (flags.create) {
     const app = await createApp(
@@ -60,7 +63,7 @@ export async function init(config, dir, flags = {}, {
   api = defaultApi,
   prompt = terminalPrompt,
 } = {}) {
-  if (!dir) throw new CliError('Usage: vondera init <folder> [--app <id> | --create]');
+  if (!dir) throw new UsageError('Usage: vondera init <folder> [--app <id> | --create]');
   const target = path.resolve(cwd, dir);
   if (fs.existsSync(target) && fs.readdirSync(target).length > 0) {
     throw new CliError(`${target} already exists and is not empty.`);
@@ -80,12 +83,14 @@ export async function init(config, dir, flags = {}, {
   }
 
   fs.mkdirSync(target, { recursive: true });
-  copyTemplate(TEMPLATE_DIR, target, {
+  const vars = {
     NAME: app?.name || folderName,
     PACKAGE_NAME: folderName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'vondera-app',
     APP_ID: app?.id || '',
     CLIENT_ID: app?.client_id || '',
-  });
+  };
+  copyTemplate(TEMPLATE_DIR, target, vars);
+  copyTemplate(DOCS_DIR, target, vars);
   fs.writeFileSync(path.join(target, PROJECT_FILE), `${JSON.stringify(project, null, 2)}\n`);
 
   log(`\nCreated ${target}${app ? ` for "${app.name}" (${app.id})` : ''}\n`);

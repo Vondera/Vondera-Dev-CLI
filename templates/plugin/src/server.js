@@ -29,9 +29,10 @@ const app = express();
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Lifecycle calls (install, update, setup form changes) are not signed, so a
-// token is only trusted after it works against the Vondera API.
-app.post('/install', express.json(), async (req, res) => {
+// Lifecycle calls (install, update, setup form changes) are signed like webhooks.
+// The signature is checked first; the token is then only trusted after it works
+// against the Vondera API.
+app.post('/install', express.raw({ type: 'application/json' }), vonderaWebhookAuth(VONDERA_CLIENT_SECRET), async (req, res) => {
   const { action = 'install', store_id, access_token, refresh_token, expires_at, scopes, setup_data, test } = req.body || {};
   if (test) {
     console.log(`[lifecycle] test ${action} received`);
@@ -60,7 +61,7 @@ app.post('/install', express.json(), async (req, res) => {
   }
 });
 
-app.post('/uninstall', express.json(), (req, res) => {
+app.post('/uninstall', express.raw({ type: 'application/json' }), vonderaWebhookAuth(VONDERA_CLIENT_SECRET), (req, res) => {
   const { store_id, test } = req.body || {};
   if (!test && store_id) installs.remove(store_id);
   console.log(`[lifecycle] ${test ? 'test ' : ''}uninstall from ${store_id}`);
