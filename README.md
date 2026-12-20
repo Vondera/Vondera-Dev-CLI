@@ -94,6 +94,7 @@ Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 | `vondera login` | Opens the developer portal so you can approve this computer. Add `--no-browser` to print the URL instead. |
 | `vondera whoami` | Shows the developer account and API the CLI uses. |
 | `vondera logout` | Removes the saved session from this computer. |
+| `vondera doctor` | Read-only setup check (login, approval, API, app link, Test Flight store, plugin `.env`/port/`cloudflared`, theme files) with the command that fixes each problem. `--json` for agents; exit code 5 if a check fails. |
 
 #### Apps
 
@@ -110,7 +111,7 @@ developer portal.
 
 | Command | What it does |
 |---|---|
-| `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)) for an existing app (`--app <id>`), a new one (`--create`), or one you pick in the terminal. A linked folder gets the app's settings, its client id in `.env.example`, and your Test Flight store if you have one. |
+| `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)) for an existing app (`--app <id>`), a new one (`--create`), or one you pick in the terminal. A linked folder gets the app's settings, its client id in `.env.example`, and your Test Flight store if you have one. It also writes `AI_INSTRUCTIONS.md` (with `AGENTS.md` and `CLAUDE.md` pointing to it) for AI assistants: the rules for this plugin, what Vondera sends, tokens, scopes and what never to run. They are never uploaded. |
 | `vondera dev` | Starts a Cloudflare tunnel to your local plugin and routes your Test Flight store to it until you stop. |
 | `vondera dev --clear` | Points the store back at your app's endpoints, if `dev` was killed before it could clean up. |
 | `vondera trigger <name>` | Sends a signed test delivery: an event (`orders.created`, `products.updated`, …) or a lifecycle endpoint (`install`, `uninstall`, `form_update`, `fulfill`). `--list` shows them all. |
@@ -248,7 +249,7 @@ Commands look for `vondera.app.json` in the current folder or any parent:
   "dev_port": 3000,
   "settings": {
     "general": { "name": "Order Sync", "slug": "order-sync", "category": "productivity", "app_url": "https://…", "has_ui": true, "instructions": "" },
-    "listing": { "short_description": "…", "description": "…", "icon": "assets/icon.png", "images": [], "screenshots": [] },
+    "listing": { "short_description": "…", "short_description_ar": "…", "description": "…", "description_ar": "…", "name_ar": "…", "icon": "assets/icon.png", "images": [], "screenshots": [] },
     "endpoints": { "install_endpoint": "https://plugin.example.com/install", "uninstall_endpoint": "https://plugin.example.com/uninstall" },
     "scopes": [{ "scope": "orders:read", "reason": "Sync orders to your sheet" }],
     "webhooks": [{ "event": "orders.created", "url": "https://plugin.example.com/webhooks/vondera", "reason": "…" }],
@@ -260,6 +261,8 @@ Commands look for `vondera.app.json` in the current folder or any parent:
   ]
 }
 ```
+
+The app's name, short description (10 to 80 characters) and description must exist in **English and Arabic** before you can submit for review (`vondera release publish` or `update`): `general.name` with `listing.name_ar`, `listing.short_description` with `short_description_ar`, and `listing.description` with `description_ar`. Everything else is optional. Merchants and the public app store show the language they use. A text in the wrong language (Arabic in the English field, or the reverse) is rejected when you push.
 
 - `--app` and `--store` flags override `app_id` and `store_id`.
 - Listing images can be https URLs or local files (`.png`, `.jpg`, `.webp`, `.gif`). Local files are uploaded on push and replaced with their CDN URLs.

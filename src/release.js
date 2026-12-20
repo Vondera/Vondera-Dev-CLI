@@ -6,6 +6,7 @@ import { push as pushSettings } from './sync.js';
 const PUBLISHABLE = ['PENDING', 'REJECTED'];
 // Fields the backend tracks for bookkeeping, not changes a reviewer looks at.
 const BOOKKEEPING = new Set(['version', 'updatedAt', 'updated_at']);
+const LISTING_TEXT = new Set(['name', 'name_ar', 'short_description', 'short_description_ar', 'description', 'description_ar']);
 
 const date = (value) => {
   const raw = value?._seconds ? value._seconds * 1000 : value;
@@ -89,7 +90,7 @@ export async function update(config, flags, opts = {}) {
   const { log = console.log, api = defaultApi, cwd } = opts;
   const appId = requireAppId(flags, readProject(cwd));
   await pushFirst(config, flags, { log, api, cwd });
-  const { app, waiting } = await preflight(config, appId, api);
+  const { app, steps, waiting } = await preflight(config, appId, api);
 
   if (app.status !== 'PUBLISHED') {
     throw new CliError(PUBLISHABLE.includes(app.status || 'PENDING')
@@ -97,6 +98,11 @@ export async function update(config, flags, opts = {}) {
       : `${app.name} is ${String(app.status).toLowerCase().replace(/_/g, ' ')}; updates need a live app.`);
   }
   assertNothingWaiting(waiting);
+  // A live app also needs its listing text in English and Arabic before an update can go to review.
+  const noText = (steps?.steps || []).filter((st) => !st.completed && !st.optional && st.step === 'listing' && LISTING_TEXT.has(st.field));
+  if (noText.length) {
+    throw new CliError(`The listing needs English and Arabic text before this can be submitted:\n${noText.map((st) => `  ✗ ${st.message}`).join('\n')}\nAdd name_ar, short_description_ar and description_ar under settings.listing in vondera.app.json, then run \`vondera app push\`.`);
+  }
   const fields = pendingFields(app);
   if (fields.length === 0) {
     throw new CliError('No changes are waiting to be submitted. Edit vondera.app.json and run `vondera app push` (or `release update --push`).');

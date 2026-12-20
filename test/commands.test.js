@@ -217,6 +217,23 @@ describe('release', () => {
     assert.deepEqual(calls.at(-1), { method: 'POST', path: '/apps/a1/requests/update', body: { notes: 'New scopes' } });
   });
 
+  it('update asks for the Arabic listing text before anything else', async () => {
+    const steps = { ...READY, steps: [{ step: 'listing', field: 'name_ar', message: 'App name (Arabic) is required', completed: false }] };
+    const { api, calls } = releaseApi({ steps, app: { status: 'PUBLISHED', pending_changes: { scopes: [] } } });
+    await assert.rejects(
+      release.update(config, { yes: true }, { api, cwd: dir, log: quiet }),
+      /English and Arabic text[\s\S]*App name \(Arabic\) is required[\s\S]*name_ar/,
+    );
+    assert.equal(calls.some((c) => c.method === 'POST'), false);
+  });
+
+  it('pull and push carry the Arabic listing fields', () => {
+    const remote = { listing: { short_description: 'Short', short_description_ar: 'قصير' } };
+    const local = { listing: { short_description: 'Short', short_description_ar: 'قصير جدا', name_ar: 'اسم' } };
+    const plan = planPush(local, remote);
+    assert.deepEqual(plan, [{ section: 'listing', changed: ['short_description_ar', 'name_ar'], body: { short_description_ar: 'قصير جدا', name_ar: 'اسم', short_description: 'Short' } }]);
+  });
+
   it('update stops when nothing changed', async () => {
     const { api, calls } = releaseApi({ app: { status: 'PUBLISHED', pending_changes: {} } });
     await assert.rejects(release.update(config, { yes: true }, { api, cwd: dir, log: quiet }), /vondera app push/);

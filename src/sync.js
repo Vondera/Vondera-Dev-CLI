@@ -13,7 +13,8 @@ export const SECTIONS = {
   general: { path: '', fields: ['name', 'slug', 'category', 'app_url', 'has_ui', 'instructions'] },
   listing: {
     path: '/listing',
-    fields: ['short_description', 'description', 'youtube_video_link', 'icon', 'images', 'screenshots'],
+    // The name, short description and description are required in English and Arabic (the *_ar fields) to submit.
+    fields: ['short_description', 'short_description_ar', 'description', 'description_ar', 'name_ar', 'youtube_video_link', 'icon', 'images', 'screenshots'],
     required: ['short_description'],
   },
   endpoints: {
