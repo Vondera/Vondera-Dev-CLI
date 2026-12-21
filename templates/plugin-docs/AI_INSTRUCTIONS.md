@@ -78,9 +78,9 @@ over `:write`, add a scope only when a call fails for lack of it). Merchants mus
 
 ## Payments
 
-Vondera takes the payment and tells the app; never handle cards. Use `store.billing.getEntitlement()` for access.
-Payment events go to `settings.payment_webhook.url` (`vonderaWebhookAuth`, ignore repeats by `event.id`, answer 2xx;
+Vondera takes the payment and tells the app; never handle cards. Use `store.billing.getEntitlement()` for access. Payment events go to `settings.payment_webhook.url` (`vonderaWebhookAuth`, ignore repeats by `event.id`, answer 2xx;
 test with `vondera trigger charge.paid`). In-app charges (`billing:charge`): `createCharge`, `pay(charge.id)`, deliver on `charge.paid`.
+Usage pricing (plan `usage`, scope `billing:usage`): `billing.reportUsage({ units, idempotency_key })` after the work; billed at renewal, never past the cap (409 `cap_reached`, `no_paid_period`).
 
 ## Embedded merchant UI
 

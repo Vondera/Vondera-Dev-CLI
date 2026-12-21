@@ -208,7 +208,7 @@ Manage apps:
   info                Status, slug, client id, scopes and endpoints of one app
 
 Keep settings (general, listing, endpoints, scopes, webhooks, setup form,
-pricing with plans, payment webhook) in vondera.app.json:
+pricing with plans and usage pricing, payment webhook) in vondera.app.json:
   pull                Save the settings from Vondera into vondera.app.json
   diff                List the fields you changed locally
   push                Show the changes, confirm, upload only changed sections
