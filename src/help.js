@@ -184,7 +184,8 @@ Examples
 
 Sends a signed test delivery from Vondera. Events: orders.created,
 products.updated, ... Lifecycle endpoints: install, uninstall, form_update,
-fulfill. With a store (--store, or store_id in vondera.app.json) it goes to
+fulfill. Payment events (charge.paid, subscription.started, ...) go to the
+payment_webhook url saved in vondera.app.json. With a store (--store, or store_id in vondera.app.json) it goes to
 that store's dev tunnel while \`vondera dev\` runs; otherwise to the app's saved URL.
 
 Options
@@ -197,7 +198,7 @@ Examples
   vondera trigger install --store abc123
 
 --json: { "ok", "event", "store_id", "result" } (exit 1 when the delivery failed)
-        --list: { "lifecycle": [names], "events": [{ "event", "title" }] }`,
+        --list: { "lifecycle": [names], "events": [{ "event", "title" }], "payment_events": [names] }`,
 
   app: `Usage: vondera app <command> [options]
 
@@ -207,7 +208,7 @@ Manage apps:
   info                Status, slug, client id, scopes and endpoints of one app
 
 Keep settings (general, listing, endpoints, scopes, webhooks, setup form,
-pricing) in vondera.app.json:
+pricing with plans, payment webhook) in vondera.app.json:
   pull                Save the settings from Vondera into vondera.app.json
   diff                List the fields you changed locally
   push                Show the changes, confirm, upload only changed sections

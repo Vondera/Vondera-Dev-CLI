@@ -76,6 +76,12 @@ over `:write`, add a scope only when a call fails for lack of it). Merchants mus
   `Retry-After`. The template sets `retry: {}` on the client, which waits and retries on 429. Keep it, and batch
   calls (the SDK has bulk methods for inventory and pricing) instead of looping.
 
+## Payments
+
+Vondera takes the payment and tells the app; never handle cards. Use `store.billing.getEntitlement()` for access.
+Payment events go to `settings.payment_webhook.url` (`vonderaWebhookAuth`, ignore repeats by `event.id`, answer 2xx;
+test with `vondera trigger charge.paid`). In-app charges (`billing:charge`): `createCharge`, `pay(charge.id)`, deliver on `charge.paid`.
+
 ## Embedded merchant UI
 
 Only if the app has a UI: set `settings.general.has_ui` to `true` in `vondera.app.json`, serve the UI from the same
@@ -134,8 +140,7 @@ is rendered by Vondera: write clear labels and help text only.
 2. `npm run dev` (Node 22+, restarts on save), and in a second terminal `vondera dev` to connect the Test Flight
    store to localhost. Requests print in that terminal.
 3. `vondera trigger --list` shows every test delivery; `vondera trigger orders.created` (or `install`, `uninstall`,
-   `form_update`) sends a signed one to your server. Fix, repeat.
-4. `vondera app diff` before the developer decides to push.
+   `form_update`) sends a signed one to your server. Fix, repeat. `vondera app diff` before the developer pushes.
 
 ## Before going live
 

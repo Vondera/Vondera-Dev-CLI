@@ -50,7 +50,7 @@ const SHAPES = {
   'theme check': (report) => shapeReport(report),
   'theme list': (themes) => ({ themes }),
   'theme categories': (all) => ({ categories: all.map((c) => ({ id: c.id, name: c.label })) }),
-  'trigger --list': ({ lifecycle, events }) => ({ lifecycle, events }),
+  'trigger --list': ({ lifecycle, events, payment_events }) => ({ lifecycle, events, payment_events }),
   trigger: (result, { flags, sub }) => ({ ok: result?.success !== false, event: sub, store_id: flags.store ?? null, result: result ?? null }),
   'release publish': (request) => ({ request: request ?? null }),
   'release update': (request) => ({ request: request ?? null }),

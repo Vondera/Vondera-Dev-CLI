@@ -24,7 +24,10 @@ export const SECTIONS = {
   scopes: { path: '/scopes', key: 'scopes' },
   webhooks: { path: '/webhooks', key: 'webhook_events' },
   setup_form: { path: '/setup-form', key: 'setup_form' },
-  pricing: { path: '/pricing', fields: ['app_type', 'pricing', 'trial_days', 'supported_countries'] },
+  // `plans` (subscription plans, each with a key, name and per-country prices) replaces flat `pricing` when set.
+  pricing: { path: '/pricing', fields: ['app_type', 'pricing', 'plans', 'trial_days', 'supported_countries'] },
+  // Where Vondera sends payment events. Applies at once: it needs no review.
+  payment_webhook: { path: '/payment-webhook', fields: ['url'] },
 };
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

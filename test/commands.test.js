@@ -40,7 +40,8 @@ const REMOTE = {
   '/apps/a1/settings/scopes': { scopes: [{ scope: 'orders:read', reason: 'sync' }], liveScopes: ['orders:read'] },
   '/apps/a1/settings/webhooks': { webhook_events: [] },
   '/apps/a1/settings/setup-form': { setup_form: [] },
-  '/apps/a1/settings/pricing': { app_type: 'FREE', pricing: {}, trial_days: 0, supported_countries: ['EG'] },
+  '/apps/a1/settings/pricing': { app_type: 'FREE', pricing: {}, plans: [], trial_days: 0, supported_countries: ['EG'] },
+  '/apps/a1/settings/payment-webhook': { url: null, events: ['charge.paid'] },
 };
 
 describe('app settings sync', () => {
@@ -295,6 +296,15 @@ describe('vondera trigger', () => {
     process.exitCode = 0;
     assert.deepEqual(calls[0].body, {});
     assert.match(lines[0], /✗ orders\.created/);
+  });
+
+  it('sends payment events to the payment webhook with the event name', async () => {
+    writeProject({ app_id: 'a1' });
+    const { api, calls } = fakeApi({ 'POST /apps/a1/settings/payment-webhook/test': { success: true, status: 200 } });
+    const lines = [];
+    await trigger(config, {}, 'charge.paid', { api, cwd: dir, log: (l) => lines.push(l) });
+    assert.deepEqual(calls[0].body, { event: 'charge.paid' });
+    assert.match(lines[0], /✓ charge\.paid → payment webhook/);
   });
 });
 
