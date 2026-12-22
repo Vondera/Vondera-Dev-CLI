@@ -117,17 +117,15 @@ is rendered by Vondera: write clear labels and help text only.
 - **Layout:** no own sidebar, top bar or logo header: the dashboard provides navigation. White cards with 1px
   borders on the paper background; shadows only for menus and modals. Works from 360px with no horizontal page
   scroll (wide tables scroll inside `vd-table-wrap`). Tap targets at least 40px. The primary action goes last.
-- **States:** every screen that loads data has a loading state, an empty state that says what to do next, and an
-  error state with a retry. Confirm destructive actions with `Vondera.confirm`, never `alert()`. No pop-ups or
-  new windows for core tasks, no autoplay.
-- **Copy:** short sentences, verb buttons ("Connect store"), errors that say what happened and how to fix it.
+- **States and copy:** every screen that loads data has a loading state, an empty state that says what to do next, and
+  an error state with a retry that says what happened. Confirm destructive actions with `Vondera.confirm`, never
+  `alert()`. No pop-ups for core tasks, no autoplay. Short sentences, verb buttons ("Connect store").
 - **Arabic:** the kit's script sets `dir` and `lang`; use logical CSS
   (`margin-inline-start`, `text-align: start`), wrap numbers, URLs and codes in `<bdi>`, mirror arrows but not logos,
   line height 1.6-1.7, no letter-spacing.
 - **Accessibility (WCAG 2.1 AA):** contrast 4.5:1 (3:1 for large text and UI borders), everything reachable by
   keyboard with a visible focus ring, visible labels (a placeholder is not a label), `aria-label` on icon-only
-  buttons, alt text on images, respect `prefers-reduced-motion`.
-- **Branding:** never use the Vondera logo or imply the app is made by Vondera, in the UI or the listing name.
+  buttons, alt text on images, respect `prefers-reduced-motion`. Never use the Vondera logo or imply Vondera made it.
 - **Storefront extensions:** inherit the theme (`font: inherit`, `color: inherit` or `currentColor`) and expose
   colors as section settings with defaults. Prefix every CSS class with the app's own prefix
   (`.acme-reviews__title`). Responsive from 320px, RTL-safe, images lazy-loaded and sized. No JavaScript, no
