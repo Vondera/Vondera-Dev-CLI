@@ -21,7 +21,7 @@ export class UsageError extends CliError {
   }
 }
 
-const FORBIDDEN_CODES = new Set(['DEVELOPER_NOT_APPROVED', 'CLI_ACTION_NOT_ALLOWED', 'MFA_ENABLE_REQUIRED']);
+const FORBIDDEN_CODES = new Set(['DEVELOPER_NOT_APPROVED', 'CLI_ACTION_NOT_ALLOWED', 'MFA_ENABLE_REQUIRED', 'NOT_TEAM_MEMBER', 'TEAM_ROLE_NOT_ALLOWED']);
 
 /** Any thrown value → `{ exit, code, message }` for the exit status and the --json error document. */
 export function classify(error) {

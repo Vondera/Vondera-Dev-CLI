@@ -11,7 +11,7 @@ const DOCS = {
   plugin: ['templates/plugin-docs/AI_INSTRUCTIONS.md', 'templates/plugin-docs/AGENTS.md', 'templates/plugin-docs/CLAUDE.md'],
   theme: ['templates/theme-docs/AI_INSTRUCTIONS.md', 'templates/theme-docs/AGENTS.md', 'templates/theme-docs/CLAUDE.md'],
 };
-const GROUPS = new Set(['app', 'ext', 'theme', 'release', 'auth']);
+const GROUPS = new Set(['app', 'ext', 'theme', 'release', 'auth', 'account']);
 const helpText = [HELP, ...Object.values(COMMAND_HELP)].join('\n');
 
 /** "vondera theme check --flag" -> "theme check"; "vondera dev" -> "dev"; "vondera trigger orders.created" -> "trigger". */

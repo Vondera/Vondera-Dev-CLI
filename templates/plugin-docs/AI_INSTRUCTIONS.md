@@ -102,15 +102,12 @@ is rendered by Vondera: write clear labels and help text only.
 
 - **UI kit:** in `<head>` add `<link rel="stylesheet" href="https://developers.vondera.app/design/v2/vondera-app-ui.css">`
   and `<script src="https://developers.vondera.app/design/v2/vondera-app-ui.js"></script>`, then `class="vd-app"` on
-  `<body>`. The script follows the dashboard's theme, language and direction by itself; add `data-locales="en"` to it
-  when the page is English only. Use the `vd-*` classes on native elements (`vd-page`, `vd-card`, `vd-btn`, `vd-field`,
-  `vd-table`, `vd-badge`, `vd-banner`, `vd-tabs`, `vd-dialog`, ...) and the `--vd-*` colors in your own CSS, never fixed
-  colors. Every part with its markup: https://developers.vondera.app/docs/reference/ui-kit.md. Never use this CSS in
-  storefront extensions.
+  `<body>`. The script follows the dashboard's theme, language and direction; add `data-locales="en"` to it when the
+  page is English only. Use the `vd-*` classes on native elements and the `--vd-*` colors, never fixed colors. Every
+  part with its markup: https://developers.vondera.app/docs/reference/ui-kit.md. Never use it in storefront extensions.
 - **Dashboard actions:** `Vondera.toast(message, "success")`, `await Vondera.confirm({ title, message, confirmLabel, destructive })`,
-  `await Vondera.navigate("order", id)`, `Vondera.autoResize()`, `await Vondera.pay(chargeId)`. With a bundler, import them
-  from `vondera-app-developer/browser` (1.19.0 or later) and call `followDashboard()` once. `navigate` answers `false` in
-  the mobile app: keep a fallback. Never use `alert()` or `window.confirm()`.
+  `await Vondera.navigate("order", id)` (answers `false` in the mobile app: keep a fallback), `Vondera.autoResize()`,
+  `await Vondera.pay(chargeId)`. With a bundler: `vondera-app-developer/browser` (1.19.0+) and `followDashboard()` once.
 - **Color:** violet `#5900FF` only for the one primary action per view; no own brand color on primary buttons, no
   full-page gradients. Status colors keep their meaning (green success, yellow pending, pink error or destructive,
   blue info). Never rely on color alone: add a label or icon.
@@ -121,10 +118,10 @@ is rendered by Vondera: write clear labels and help text only.
   borders on the paper background; shadows only for menus and modals. Works from 360px with no horizontal page
   scroll (wide tables scroll inside `vd-table-wrap`). Tap targets at least 40px. The primary action goes last.
 - **States:** every screen that loads data has a loading state, an empty state that says what to do next, and an
-  error state with a retry. Confirm destructive actions in a modal that names what will be deleted. No pop-ups or
+  error state with a retry. Confirm destructive actions with `Vondera.confirm`, never `alert()`. No pop-ups or
   new windows for core tasks, no autoplay.
 - **Copy:** short sentences, verb buttons ("Connect store"), errors that say what happened and how to fix it.
-- **Arabic:** set `dir="rtl"` and `lang="ar"` when the merchant's language is Arabic, use logical CSS
+- **Arabic:** the kit's script sets `dir` and `lang`; use logical CSS
   (`margin-inline-start`, `text-align: start`), wrap numbers, URLs and codes in `<bdi>`, mirror arrows but not logos,
   line height 1.6-1.7, no letter-spacing.
 - **Accessibility (WCAG 2.1 AA):** contrast 4.5:1 (3:1 for large text and UI borders), everything reachable by

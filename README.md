@@ -93,6 +93,8 @@ Press Ctrl-C to stop. The store goes back to your app's own endpoints.
 |---|---|
 | `vondera login` | Opens the developer portal so you can approve this computer. Add `--no-browser` to print the URL instead. |
 | `vondera whoami` | Shows the developer account and API the CLI uses. |
+| `vondera account` | Lists your own account and the developer teams you are on. |
+| `vondera account use <id>` | Every later command works on that account's apps and themes. Your own id goes back. |
 | `vondera logout` | Removes the saved session from this computer. |
 | `vondera auth export` | Prints the saved session as one JSON line, to store as the `VONDERA_CREDENTIALS` secret in CI. See [Scripting, CI and AI agents](#scripting-ci-and-ai-agents). |
 | `vondera doctor` | Read-only setup check (login, approval, API, app link, Test Flight store, plugin `.env`/port/`cloudflared`, theme files) with the command that fixes each problem. `--json` for agents; exit code 5 if a check fails. |
@@ -312,6 +314,7 @@ In CI (or an agent's environment) set `VONDERA_CREDENTIALS` to that value. While
 | Command | Document |
 |---|---|
 | `whoami` | `{ "name", "email", "api" }` |
+| `account` | `{ "accounts": [{ "id", "name", "role", "current" }] }` |
 | `apps`, `app list` | `{ "apps": [{ "id", "name", "status", "version", "category" }] }` |
 | `app info` | `{ "app": { id, name, slug, status, version, scopes, … } }` |
 | `app diff` | `{ "app_id", "in_sync", "changes": [{ "section", "fields": [name] }] }` |
@@ -373,6 +376,7 @@ Before 0.11.0 usage errors and failed checks exited with `1`; scripts that test 
 | `VONDERA_FIREBASE_API_KEY` | Vondera's CLI key | A different Firebase project |
 | `VONDERA_CONFIG_DIR` | `~/.config/vondera` | Where the session is saved |
 | `VONDERA_CREDENTIALS` | (unset) | A session from `vondera auth export`, used instead of the saved file (CI, agents) |
+| `VONDERA_ACCOUNT` | (unset) | The developer account to work on when you are on someone's team, instead of `vondera account use` (CI) |
 
 Commands after `login` keep using the environment you logged in to.
 

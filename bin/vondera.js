@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import * as apps from '../src/apps.js';
 import { CliError } from '../src/auth.js';
-import { authExport, login, logout, whoami } from '../src/commands.js';
+import { accounts, authExport, login, logout, useAccount, whoami } from '../src/commands.js';
 import { loadConfig } from '../src/config.js';
 import { classify, UsageError } from '../src/errors.js';
 import { clearDev, dev } from '../src/dev.js';
@@ -124,6 +124,10 @@ async function dispatch({ collect } = {}) {
     case 'login': return login(config, { browser: !flags['no-browser'] });
     case 'logout': return logout(config);
     case 'whoami': return whoami(config);
+    case 'account':
+      if (!sub) return accounts(config);
+      if (sub === 'use' && arg) return useAccount(config, arg);
+      return unknown(`account ${sub}`);
     case 'doctor': return doctor(config, flags);
     case 'auth':
       if (sub === 'export') return authExport(config);

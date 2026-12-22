@@ -3,7 +3,7 @@ import { readProject } from './project.js';
 
 /** Commands that only read: with --json their log lines are dropped; write commands log to stderr. */
 export const READ_ONLY = new Set([
-  'whoami', 'doctor', 'apps', 'app info', 'app diff', 'stores', 'stats', 'reviews', 'ext list', 'ext validate',
+  'whoami', 'account', 'doctor', 'apps', 'app info', 'app diff', 'stores', 'stats', 'reviews', 'ext list', 'ext validate',
   'release status', 'theme check', 'theme list', 'theme categories', 'trigger --list',
 ]);
 /** Never ends, so it cannot produce one document. */
@@ -13,7 +13,7 @@ export const STREAMING = new Set(['dev', 'theme dev', 'ext dev']);
 export function commandKey(command, sub, flags) {
   if (command === 'app' && sub === 'list') return 'apps';
   if (command === 'trigger') return flags.list || !sub ? 'trigger --list' : 'trigger';
-  return ['app', 'ext', 'release', 'theme', 'auth'].includes(command) ? `${command} ${sub ?? ''}`.trim() : command;
+  return ['app', 'ext', 'release', 'theme', 'auth', 'account'].includes(command) ? `${command} ${sub ?? ''}`.trim() : command;
 }
 
 /** Check findings: `file` and `line` always present (null when the server gave none). */
@@ -32,6 +32,7 @@ const appIdOf = (flags) => flags.app || readProject().data.app_id || null;
 
 const SHAPES = {
   whoami: (me, { config }) => ({ name: me?.name ?? null, email: me?.email ?? null, api: readCredentials(config)?.apiUrl ?? null }),
+  account: (list) => ({ accounts: list }),
   doctor: (report) => report, // { ok, checks: [{ id, status, detail, fix }] }
   apps: (list) => ({ apps: list }),
   stores: (list) => ({ stores: list.map((s) => ({ id: s.store_id, name: s.store_name, country: s.country, email: s.store_email })) }),

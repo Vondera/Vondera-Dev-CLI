@@ -25,7 +25,7 @@ before(async () => {
     let body = '';
     req.on('data', (chunk) => { body += chunk; });
     req.on('end', () => {
-      seen.push({ method: req.method, url: req.url, auth: req.headers.authorization, body });
+      seen.push({ method: req.method, url: req.url, auth: req.headers.authorization, account: req.headers['x-developer-account'], body });
       const [status, payload] = reply(req) ?? [404, { message: 'no route' }];
       res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
     });
@@ -264,5 +264,46 @@ describe('error classification', () => {
       shapeReport({ ok: true, errors: [{ path: 'a.liquid', line: 2, message: 'm', rule: 'r' }], stats: { files: 1 } }),
       { ok: true, errors: [{ file: 'a.liquid', line: 2, message: 'm', rule: 'r' }], warnings: [], hints: [], stats: { files: 1 } },
     );
+  });
+});
+
+describe('developer teams', () => {
+  const list = [{ id: 'me', name: 'Dana', role: 'owner' }, { id: 'own', name: 'Nile Apps', role: 'developer' }];
+  const save = (extra) => saveCredentials({ configDir: path.join(home, 'config') }, session(extra));
+  beforeEach(() => { reply = (req) => [200, { data: req.url.endsWith('/team/accounts') ? list : [] }]; });
+
+  it('names no account until one is chosen, then sends it with every command, and goes back', async () => {
+    save();
+    await cli(['apps']);
+    assert.equal(seen.at(-1).account, undefined);
+
+    const used = await cli(['account', 'use', 'own', '--json']);
+    assert.deepEqual(used.json(), { ok: true, result: { id: 'own', name: 'Nile Apps', role: 'developer' } });
+    await cli(['apps']);
+    assert.equal(seen.at(-1).account, 'own');
+    assert.deepEqual((await cli(['account', '--json'])).json().accounts.map((a) => a.current), [false, true]);
+
+    assert.equal((await cli(['account', 'use', 'me'])).status, 0);
+    await cli(['apps']);
+    assert.equal(seen.at(-1).account, undefined);
+  });
+
+  it('refuses an account you are not on, and says when you were removed', async () => {
+    save();
+    assert.equal((await cli(['account', 'use', 'other'])).status, EXIT.FORBIDDEN);
+    save({ accountId: 'own' });
+    reply = () => [403, { message: 'x', data: { code: 'NOT_TEAM_MEMBER' } }];
+    const result = await cli(['apps']);
+    assert.equal(result.status, EXIT.FORBIDDEN);
+    assert.match(result.stderr, /vondera account/);
+  });
+
+  it('takes the account from the environment in CI, and exports the chosen one', async () => {
+    const env = { VONDERA_CREDENTIALS: JSON.stringify(session()), VONDERA_ACCOUNT: 'own' };
+    await cli(['apps'], { env });
+    assert.equal(seen.at(-1).account, 'own');
+    assert.equal((await cli(['account', 'use', 'me'], { env })).status, EXIT.USAGE);
+    save({ accountId: 'own' });
+    assert.equal(JSON.parse((await cli(['auth', 'export'])).stdout).accountId, 'own');
   });
 });

@@ -44,7 +44,31 @@ export async function whoami(config, { log = console.log, fetchImpl = fetch } = 
   const me = await api(config, '/profile', { fetchImpl });
   log(`${me?.name || 'developer'} <${me?.email || 'unknown'}>`);
   log(`API: ${readCredentials(config)?.apiUrl}`);
+  const account = config.account || readCredentials(config)?.accountId;
+  if (account) log(`Working on the account ${account} (see \`vondera account\`)`);
   return me;
+}
+
+/** `account`: your own account and the teams you are on, with the one in use marked. */
+export async function accounts(config, { log = console.log, fetchImpl = fetch } = {}) {
+  const list = (await api(config, '/team/accounts', { fetchImpl })) || [];
+  const inUse = config.account || readCredentials(config)?.accountId || list[0]?.id;
+  const rows = list.map((a) => ({ ...a, current: a.id === inUse }));
+  for (const a of rows) log(`${a.current ? '*' : ' '} ${a.id}  ${a.name}  (${a.role})`);
+  return rows;
+}
+
+/** `account use <id>`: later commands work on that account. Your own id goes back to your own. */
+export async function useAccount(config, id, { log = console.log, fetchImpl = fetch } = {}) {
+  if (config.account || usesEnvCredentials(config)) {
+    throw new CliError('This session comes from the environment. Set VONDERA_ACCOUNT to the account id instead.', { exitCode: EXIT.USAGE, code: 'USAGE' });
+  }
+  const account = (await accounts(config, { log: () => {}, fetchImpl })).find((a) => a.id === id);
+  if (!account) throw new CliError(`You can't use the account ${id}. Run \`vondera account\` for the list.`, { exitCode: EXIT.FORBIDDEN, code: 'NOT_TEAM_MEMBER' });
+  const { accountId: _previous, ...session } = readCredentials(config);
+  saveCredentials(config, account.role === 'owner' ? session : { ...session, accountId: id });
+  log(`Now working on ${account.name} (${account.role}).`);
+  return { id, name: account.name, role: account.role };
 }
 
 /**
@@ -56,10 +80,11 @@ export function authExport(config, { out = (text) => process.stdout.write(text),
   if (!saved?.refreshToken) {
     throw new CliError('You are not logged in. Run `vondera login` first.', { exitCode: EXIT.NOT_LOGGED_IN, code: 'NOT_LOGGED_IN' });
   }
-  const { refreshToken, apiUrl, portalUrl, firebaseApiKey } = saved;
-  out(`${JSON.stringify({ refreshToken, apiUrl, portalUrl, firebaseApiKey })}\n`);
+  const { refreshToken, apiUrl, portalUrl, firebaseApiKey, accountId } = saved;
+  const session = { refreshToken, apiUrl, portalUrl, firebaseApiKey, ...(accountId && { accountId }) };
+  out(`${JSON.stringify(session)}\n`);
   warn('Keep this secret: anyone holding it can act as you on the developer API until you use "Sign out all sessions" in the portal.');
-  return { refreshToken, apiUrl, portalUrl, firebaseApiKey };
+  return session;
 }
 
 export function logout(config, { log = console.log } = {}) {

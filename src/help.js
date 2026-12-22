@@ -7,6 +7,8 @@ Account
   login                     Sign in through the developer portal (browser)
   logout                    Remove the saved session from this computer
   whoami                    Show the signed-in developer
+  account                   Your own account and the teams you are on
+  account use <id>          Work on that account from now on
   doctor                    Check your setup and print the command that fixes each problem
   auth export               Print the session for CI (VONDERA_CREDENTIALS)
 
@@ -73,6 +75,7 @@ Exit codes
 
 Environment
   VONDERA_CREDENTIALS       A session from \`vondera auth export\`, instead of \`vondera login\` (CI)
+  VONDERA_ACCOUNT           Account id to work on, instead of \`vondera account use\` (CI)
   VONDERA_API_URL, VONDERA_PORTAL_URL, VONDERA_FIREBASE_API_KEY  point at staging or a local backend`;
 
 
@@ -101,6 +104,19 @@ Removes the saved session from this computer. To end every session, use
 Shows the developer account and API the CLI is signed in to.
 
 --json: { "name", "email", "api" }`,
+
+  account: `Usage: vondera account [use <id>]
+
+Lists your own account and the developer teams you are on, with your role. The
+one in use is marked with *.
+
+  account use <id>    Every later command works on that account's apps and
+                      themes. Your own id goes back to your own account.
+
+What you can do there depends on your role: the owner sets it in the portal
+under Settings, Team. In CI set VONDERA_ACCOUNT to the account id instead.
+
+--json: { "accounts": [{ "id", "name", "role", "current" }] }`,
 
   doctor: `Usage: vondera doctor
 

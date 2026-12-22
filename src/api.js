@@ -6,12 +6,14 @@ import { CliError, getIdToken } from './auth.js';
  */
 export async function api(config, apiPath, { method = 'GET', body, fetchImpl = fetch } = {}) {
   const credentials = await getIdToken(config, { fetchImpl });
+  const account = config.account || credentials.accountId;
   const response = await fetchImpl(`${credentials.apiUrl}${apiPath}`, {
     method,
     headers: {
       Authorization: `Bearer ${credentials.idToken}`,
       'Content-Type': 'application/json',
       Language: 'en',
+      ...(account && { 'X-Developer-Account': account }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -24,6 +26,7 @@ export async function api(config, apiPath, { method = 'GET', body, fetchImpl = f
     MFA_REQUIRED: 'This needs multi-factor authentication. Run `vondera login` again.',
     MFA_ENABLE_REQUIRED: `Turn on multi-factor authentication in the portal first: ${credentials.portalUrl}/dashboard/settings#security`,
     DEVELOPER_NOT_APPROVED: 'Your developer account is waiting for Vondera approval.',
+    NOT_TEAM_MEMBER: 'You are not on this developer team (any more). Run `vondera account` to see the accounts you can use.',
   }[code];
   const error = new CliError(
     message || json?.message || `Request failed: ${method} ${apiPath} (${response.status})`,

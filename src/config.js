@@ -18,6 +18,8 @@ export function loadConfig(env = process.env) {
     firebaseApiKey: env.VONDERA_FIREBASE_API_KEY || PRODUCTION.firebaseApiKey,
     // A saved session passed through the environment (CI, agents); wins over credentials.json.
     credentials: env.VONDERA_CREDENTIALS,
+    // The developer account to work on, when you are on someone's team; wins over `vondera account use`.
+    account: env.VONDERA_ACCOUNT?.trim() || undefined,
     configDir:
       env.VONDERA_CONFIG_DIR ||
       path.join(env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'vondera'),
