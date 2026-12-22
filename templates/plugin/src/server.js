@@ -42,7 +42,8 @@ app.post('/install', express.raw({ type: 'application/json' }), vonderaWebhookAu
     return res.status(400).json({ success: false, error: 'store_id and access_token are required' });
   }
   try {
-    const store = await vondera.forStore(access_token).store.get();
+    // Proves the token works. Needs no scope, so it holds whatever scopes this app asks for.
+    await vondera.forStore(access_token).billing.getEntitlement();
     const previous = installs.get(store_id) || {};
     installs.save(store_id, {
       ...previous,
@@ -53,7 +54,7 @@ app.post('/install', express.raw({ type: 'application/json' }), vonderaWebhookAu
       scopes: scopes || previous.scopes,
       setup_data: setup_data || previous.setup_data || {},
     });
-    console.log(`[lifecycle] ${action} on ${store?.name || store_id}`);
+    console.log(`[lifecycle] ${action} on ${store_id}`);
     return res.json({ success: true });
   } catch (error) {
     console.error(`[lifecycle] rejected ${action} for ${store_id}:`, error.message);

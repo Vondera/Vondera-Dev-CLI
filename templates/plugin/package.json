@@ -12,6 +12,6 @@
   },
   "dependencies": {
     "express": "^5.1.0",
-    "vondera-app-developer": "^1.7.0"
+    "vondera-app-developer": "^1.17.0"
   }
 }
