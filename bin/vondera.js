@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import * as apps from '../src/apps.js';
 import { CliError } from '../src/auth.js';
-import { accounts, authExport, login, logout, useAccount, whoami } from '../src/commands.js';
+import { accounts, authExport, login, logout, teamAccount, useAccount, whoami } from '../src/commands.js';
 import { loadConfig } from '../src/config.js';
 import { classify, UsageError } from '../src/errors.js';
 import { clearDev, dev } from '../src/dev.js';
@@ -14,7 +14,8 @@ import { init } from '../src/init.js';
 import { commandKey, errorDocument, READ_ONLY, shape, STREAMING } from '../src/json.js';
 import { printJson, setJson } from '../src/output.js';
 import { COMMAND_HELP, helpFor } from '../src/help.js';
-import { readProject } from '../src/project.js';
+import { menu } from '../src/menu.js';
+import { readProject, terminalPrompt } from '../src/project.js';
 import * as release from '../src/release.js';
 import * as sync from '../src/sync.js';
 import * as theme from '../src/theme.js';
@@ -66,8 +67,9 @@ function unknown(what) {
 }
 
 async function runDev() {
-  const project = readProject().data;
+  const { data: project, dir } = readProject();
   const options = {
+    dir,
     appId: flags.app || project.app_id,
     storeId: flags.store || project.store_id,
     port: Number(flags.port || project.dev_port || 3000),
@@ -75,17 +77,21 @@ async function runDev() {
   };
   if (flags.clear) return clearDev(config, options);
 
-  const session = await dev(config, options);
+  let session;
   let exiting = false;
   const shutdown = async () => {
-    if (exiting) process.exit(130); // second Ctrl-C: leave now
+    if (exiting || !session) process.exit(130); // second Ctrl-C, or nothing to restore yet: leave now
     exiting = true;
     await session.stop();
     process.exit(0);
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
-  await new Promise(() => {}); // run until stopped
+  session = await dev(config, options);
+  // Nothing else keeps Node running with --tunnel-url, and the store must be restored on Ctrl-C.
+  setInterval(() => {}, 2 ** 30);
+  await session.ended;
+  if (!exiting) process.exit(1); // the plugin stopped by itself
 }
 
 async function main() {
@@ -100,6 +106,11 @@ async function main() {
   [command, sub, arg] = parsed.positionals;
   if (flags.version) return flags.json ? printJson({ version }) : console.log(version);
   if (command === 'help') return console.log(helpFor(sub));
+  if (!command && !flags.help && terminalPrompt.interactive() && process.stdout.isTTY) {
+    const picked = await menu(config, { prompt: terminalPrompt });
+    if (!picked) return console.log(helpFor());
+    [command, sub, arg] = picked;
+  }
   if (flags.help || !command) return console.log(helpFor(command));
   if (!flags.json) return dispatch();
 
@@ -120,6 +131,11 @@ async function main() {
 }
 
 async function dispatch({ collect } = {}) {
+  // Anything that can change something says whose account it changes. On stderr, so it never lands in piped output.
+  if (!READ_ONLY.has(commandKey(command, sub, flags)) && !['login', 'logout', 'account', 'auth'].includes(command)) {
+    const account = teamAccount(config);
+    if (account) console.error(`Working on the account ${account.label}. Your own: \`vondera account\`.`);
+  }
   switch (command) {
     case 'login': return login(config, { browser: !flags['no-browser'] });
     case 'logout': return logout(config);

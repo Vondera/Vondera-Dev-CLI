@@ -49,7 +49,7 @@ vondera init my-plugin     # pick one of your apps, or create a new one
 cd my-plugin
 npm install
 cp .env.example .env       # add the client secret from the portal (Credentials)
-npm run dev                # plugin on http://localhost:3000
+vondera dev                # runs the app and connects your Test Flight store to it
 ```
 
 `init` asks which app the plugin is for:
@@ -65,12 +65,14 @@ Which app is this plugin for?
 Choosing **Create a new app** asks for a name, a category and an icon (Enter
 uses a placeholder). In scripts, pass `--app <id>` or `--create --name … --category …`.
 
-In a second terminal:
+The app comes with a page of its own: open it from the dashboard of your Test
+Flight store (Apps → your app). In a second terminal, send it a signed test event:
 
 ```bash
-vondera dev                            # connect your Test Flight store to localhost
-vondera trigger orders.created         # fire a signed test event at it
+vondera trigger orders.created
 ```
+
+Not sure what to run? `vondera` alone shows a short menu for the folder you are in.
 
 Requests show up in the `vondera dev` terminal as they arrive:
 
@@ -278,13 +280,14 @@ The app's name, short description (10 to 80 characters) and description must exi
 Vondera ──https──▶ Cloudflare tunnel ──▶ vondera dev (logs) ──▶ your plugin on localhost
 ```
 
-1. The CLI starts a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) and a small proxy that logs each request. Bodies and headers pass through unchanged, so webhook signatures still verify.
-2. It installs (or reinstalls) your app on the Test Flight store with that tunnel as its `dev_url`. For that one store, Vondera keeps your saved endpoint paths but sends every lifecycle call, webhook and fulfillment request to the tunnel. Your live users are untouched.
-3. On Ctrl-C it clears the `dev_url`, and the store goes back to your app's real endpoints.
+1. The CLI runs your project's `dev` script (`npm run dev`, or pnpm, yarn or bun by your lockfile) and waits until it listens on the port. If something already listens there, it uses that and starts nothing.
+2. It starts a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) and a small proxy that logs each request. Bodies and headers pass through unchanged, so webhook signatures still verify.
+3. It installs (or reinstalls) your app on the Test Flight store with that tunnel as its `dev_url`. For that one store, Vondera keeps your saved endpoint paths but sends every lifecycle call, webhook and fulfillment request to the tunnel, and opens your dashboard page from it. Your live users are untouched.
+4. On Ctrl-C it stops your app, clears the `dev_url`, and the store goes back to your app's real endpoints.
 
 Requirements:
 
-- `cloudflared` on your PATH (macOS: `brew install cloudflared`), or `--tunnel-url` with any public https tunnel.
+- `cloudflared`. If it is not installed, the CLI offers to download Cloudflare's official build once, checks it against its published checksum and keeps it in `~/.config/vondera/bin`. Or pass `--tunnel-url` with any public https tunnel.
 - Endpoint paths that your local server serves. The starter template uses `/install`, `/uninstall` and `/webhooks/vondera`.
 - If the CLI is killed hard, run `vondera dev --clear`. Routing also stops when the store leaves Test Flight or the app changes owner.
 
@@ -388,7 +391,8 @@ Commands after `login` keep using the environment you logged in to.
 | `This action is only available in the developer portal` | Expected for credentials, payouts, account settings and app deletion. Use the portal. |
 | `This needs multi-factor authentication` | Run `vondera login` again. |
 | `VONDERA_CREDENTIALS is not a session` / `The session in VONDERA_CREDENTIALS ended` | Run `vondera login` on a trusted computer, then `vondera auth export` and update the secret. |
-| `cloudflared is not installed` | `brew install cloudflared`, or pass `--tunnel-url`. |
+| `cloudflared is not installed` | Run `vondera dev` in a normal terminal and accept the download, `brew install cloudflared`, or pass `--tunnel-url`. |
+| `Your app stopped before it was ready` | Its own error is printed just above. Fix it and run `vondera dev` again. |
 | `502 … is your plugin running on port 3000?` | Start your plugin, or pass `--port`. |
 | `Pick a Test Flight store with --store <id>` | You have several test stores. Pass one, or set `store_id` in `vondera.app.json`. |
 

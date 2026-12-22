@@ -44,9 +44,17 @@ export async function whoami(config, { log = console.log, fetchImpl = fetch } = 
   const me = await api(config, '/profile', { fetchImpl });
   log(`${me?.name || 'developer'} <${me?.email || 'unknown'}>`);
   log(`API: ${readCredentials(config)?.apiUrl}`);
-  const account = config.account || readCredentials(config)?.accountId;
-  if (account) log(`Working on the account ${account} (see \`vondera account\`)`);
+  const account = teamAccount(config);
+  if (account) log(`Working on the account ${account.label} (see \`vondera account\`)`);
   return me;
+}
+
+/** The team account in use, or null when you work on your own. */
+export function teamAccount(config) {
+  const saved = readCredentials(config);
+  const id = config.account || saved?.accountId;
+  if (!id) return null;
+  return { id, label: saved?.accountId === id && saved.accountName ? `${saved.accountName} (${id})` : id };
 }
 
 /** `account`: your own account and the teams you are on, with the one in use marked. */
@@ -65,8 +73,8 @@ export async function useAccount(config, id, { log = console.log, fetchImpl = fe
   }
   const account = (await accounts(config, { log: () => {}, fetchImpl })).find((a) => a.id === id);
   if (!account) throw new CliError(`You can't use the account ${id}. Run \`vondera account\` for the list.`, { exitCode: EXIT.FORBIDDEN, code: 'NOT_TEAM_MEMBER' });
-  const { accountId: _previous, ...session } = readCredentials(config);
-  saveCredentials(config, account.role === 'owner' ? session : { ...session, accountId: id });
+  const { accountId: _id, accountName: _name, ...session } = readCredentials(config);
+  saveCredentials(config, account.role === 'owner' ? session : { ...session, accountId: id, accountName: account.name });
   log(`Now working on ${account.name} (${account.role}).`);
   return { id, name: account.name, role: account.role };
 }

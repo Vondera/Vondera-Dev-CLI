@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 
+import { startApp } from '../src/app-process.js';
 import { clearDev, dev } from '../src/dev.js';
+import { portOpen } from '../src/doctor.js';
+import { menu } from '../src/menu.js';
 import { PROBE_HEADER, startLoggingProxy } from '../src/proxy.js';
-import { parseTunnelUrl, startCloudflared } from '../src/tunnel.js';
+import { ensureCloudflared, parseTunnelUrl, startCloudflared } from '../src/tunnel.js';
 
 const config = { apiUrl: 'https://api.test' };
 
@@ -29,7 +36,7 @@ describe('logging proxy', () => {
     const lines = [];
     const proxy = await startLoggingProxy({ targetPort: upstream.port, log: (l) => lines.push(l) });
     const raw = '{"trigger":"orders.created","storeId":"s1"}';
-    const res = await fetch(`http://127.0.0.1:${proxy.port}/webhooks/vondera?x=1`, {
+    const res = await fetch(`http://127.0.0.1:${proxy.port}/webhooks/vondera?x=1&vondera_session=secret`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Vondera-Signature': 'sha256=abc', 'X-Vondera-Event': 'orders.created' },
       body: raw,
@@ -37,9 +44,9 @@ describe('logging proxy', () => {
     assert.equal(res.status, 201);
     assert.equal(res.headers.get('x-plugin'), 'yes');
     assert.equal(await res.text(), 'ok');
-    assert.deepEqual(seen, { body: raw, signature: 'sha256=abc', url: '/webhooks/vondera?x=1' });
+    assert.deepEqual(seen, { body: raw, signature: 'sha256=abc', url: '/webhooks/vondera?x=1&vondera_session=secret' });
     await new Promise((r) => setTimeout(r, 20));
-    assert.match(lines[0], /POST \/webhooks\/vondera\?x=1 {2}orders\.created {2}201 {2}\d+ms/);
+    assert.match(lines[0], /POST \/webhooks\/vondera\?x=1&vondera_session=… {2}orders\.created {2}201 {2}\d+ms/);
     proxy.close();
     upstream.close();
   });
@@ -131,8 +138,11 @@ function fakeDeps({ stores = [{ store_id: 'store-1', store_name: 'Test store' }]
       async startProxy() {
         return { port: 5555, close: () => { state.proxyClosed = true; } };
       },
-      async startTunnel(port) {
-        assert.equal(port, 5555);
+      async ensureCloudflared() { return '/bin/cloudflared'; },
+      // Something already listens on the port, as when the plugin runs in another terminal.
+      async startApp() { return null; },
+      async startTunnel(port, { command }) {
+        assert.deepEqual([port, command], [5555, '/bin/cloudflared']);
         return { url: 'https://t.trycloudflare.com', stop: () => { state.tunnelStopped = true; } };
       },
       async waitForTunnel() {},
@@ -180,9 +190,138 @@ describe('vondera dev', () => {
     assert.equal(calls.at(-1).body.dev_url, 'https://my.ngrok.app');
   });
 
+  it('starts the plugin before the store is routed, and stops it with everything else', async () => {
+    const { calls, deps } = fakeDeps();
+    let stopped = 0;
+    deps.startApp = async ({ dir, port }) => {
+      assert.deepEqual([dir, port], ['/plugin', 3000]);
+      assert.ok(!calls.some((c) => c.path.endsWith('/test-flight/tokens')), 'not routed yet');
+      return { stop: () => { stopped += 1; }, exited: new Promise(() => {}) };
+    };
+    const session = await dev(config, { dir: '/plugin', appId: 'app-1', port: 3000, log: () => {} }, deps);
+    await session.stop();
+    assert.equal(stopped, 1);
+  });
+
+  it('restores the store when the plugin stops by itself, and never routes one that did not start', async () => {
+    const { calls, state, deps } = fakeDeps();
+    let crash;
+    deps.startApp = async () => ({ stop() {}, exited: new Promise((r) => { crash = r; }) });
+    const session = await dev(config, { appId: 'app-1', log: () => {} }, deps);
+    crash();
+    await session.ended;
+    assert.equal(calls.at(-1).body.dev_url, '');
+    assert.equal(state.tunnelStopped, true);
+
+    const second = fakeDeps();
+    second.deps.startApp = async () => { throw new Error('no .env'); };
+    await assert.rejects(dev(config, { appId: 'app-1', log: () => {} }, second.deps), /no .env/);
+    assert.ok(!second.calls.some((c) => c.path.endsWith('/test-flight/tokens')));
+  });
+
   it('--clear only restores the store', async () => {
     const { calls, deps } = fakeDeps();
     await clearDev(config, { appId: 'app-1', storeId: 'store-1', log: () => {} }, deps);
     assert.deepEqual(calls.map((c) => c.body?.dev_url), ['']);
+  });
+});
+
+describe('running the plugin', () => {
+  const freePort = async () => { const s = await plugin((_req, res) => res.end()); s.close(); return s.port; };
+  /** A real project folder; `script` is its dev server. */
+  function project(script, { modules = true, files = {} } = {}) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vondera-dev-'));
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { dev: 'node server.js' } }));
+    fs.writeFileSync(path.join(dir, 'server.js'), script);
+    if (modules) fs.mkdirSync(path.join(dir, 'node_modules'));
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+    return dir;
+  }
+  const quiet = { log: () => {} };
+
+  it('waits for the port, and leaves nothing running after stop', async () => {
+    const port = await freePort();
+    const dir = project("setTimeout(() => require('http').createServer((q, r) => r.end(process.env.VONDERA_DEV)).listen(process.env.PORT, '127.0.0.1'), 300)");
+    const app = await startApp({ dir, port, ...quiet });
+    assert.equal(await (await fetch(`http://127.0.0.1:${port}`)).text(), '1');
+    assert.equal(await startApp({ dir, port, ...quiet }), null, 'already running: starts nothing');
+    app.stop();
+    await app.exited;
+    for (let i = 0; i < 20 && await portOpen(port); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await portOpen(port), false);
+  });
+
+  it('says what is wrong before anything is connected', async () => {
+    const port = await freePort();
+    const start = (dir, extra) => startApp({ dir, port, ...quiet, ...extra });
+    await assert.rejects(start(project('', { modules: false, files: { 'pnpm-lock.yaml': '' } })), /pnpm install/);
+    await assert.rejects(start(project('', { files: { '.env.example': '' } })), /no \.env file/);
+    await assert.rejects(start(project('process.exit(1)')), /stopped before it was ready/);
+    await assert.rejects(start(project('setInterval(() => {}, 1000)'), { timeoutMs: 600 }), /did not listen on port/);
+  });
+
+  it('starts nothing without a dev script, or from inside its own dev script', async () => {
+    const port = await freePort();
+    const dir = project('');
+    assert.equal(await startApp({ dir, port, ...quiet }, { env: { VONDERA_DEV: '1' } }), null);
+    fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+    assert.equal(await startApp({ dir, port, ...quiet }), null);
+  });
+});
+
+describe('getting cloudflared', () => {
+  const program = Buffer.from('#!/bin/sh\n');
+  const sha256 = crypto.createHash('sha256').update(program).digest('hex');
+  const setup = (over = {}) => {
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vondera-cf-'));
+    const asked = [];
+    const run = (more = {}) => ensureCloudflared({ configDir }, {
+      log: () => {}, commandExists: () => false, platform: 'linux-x64', files: { 'linux-x64': ['cloudflared-linux-amd64', sha256, 41] },
+      prompt: { interactive: () => true, ask: async (q) => { asked.push(q); return 'y'; } },
+      fetchImpl: async () => new Response(program), ...over, ...more,
+    });
+    return { configDir, asked, run };
+  };
+
+  it('downloads it once, after asking, and reuses it', async () => {
+    const { asked, run } = setup();
+    const file = await run();
+    assert.deepEqual(fs.readFileSync(file), program);
+    assert.ok(fs.statSync(file).mode & 0o100, 'can be run');
+    assert.equal(await run({ fetchImpl: () => assert.fail('no second download') }), file);
+    assert.equal(asked.length, 1);
+    assert.match(asked[0], /41 MB/);
+  });
+
+  it('never keeps a file that does not match its checksum', async () => {
+    const { configDir, run } = setup({ fetchImpl: async () => new Response('something else') });
+    await assert.rejects(run(), /checksum/);
+    assert.equal(fs.existsSync(path.join(configDir, 'bin')), false);
+  });
+
+  it('uses the installed one, and downloads nothing without a yes', async () => {
+    const no = { fetchImpl: () => assert.fail('must not download') };
+    assert.equal(await setup(no).run({ commandExists: () => true }), 'cloudflared');
+    assert.equal(await setup(no).run({ prompt: { interactive: () => false } }), 'cloudflared');
+    assert.equal(await setup(no).run({ prompt: { interactive: () => true, ask: async () => 'n' } }), 'cloudflared');
+  });
+});
+
+describe('menu', () => {
+  const pick = (label, answer = '') => ({ choose: async (_q, options) => {
+    const i = options.findIndex((o) => o.startsWith(label));
+    assert.notEqual(i, -1, `${label} is not in ${options.join(' | ')}`);
+    return i;
+  }, ask: async (_q, fallback) => answer || fallback });
+
+  it('offers what fits the folder', async () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'vondera-menu-'));
+    const cfg = { configDir: empty };
+    assert.deepEqual(await menu(cfg, { cwd: empty, prompt: pick('Sign in') }), ['login']);
+    assert.deepEqual(await menu(cfg, { cwd: empty, prompt: pick('Create an app', 'shop') }), ['init', 'shop']);
+    assert.equal(await menu(cfg, { cwd: empty, prompt: pick('All commands') }), null);
+    fs.writeFileSync(path.join(empty, 'vondera.app.json'), '{}');
+    assert.deepEqual(await menu(cfg, { cwd: empty, prompt: pick('Start developing') }), ['dev']);
+    assert.deepEqual(await menu(cfg, { cwd: empty, prompt: pick('Send a test event') }), ['trigger']);
   });
 });

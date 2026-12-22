@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api as defaultApi } from './api.js';
 import { CliError } from './auth.js';
-import { EXIT, UsageError } from './errors.js';
+import { EXIT, FORBIDDEN_CODES, UsageError } from './errors.js';
 import { readProject, requireAppId, table, terminalPrompt } from './project.js';
 
 const DEFAULT_ICON = fileURLToPath(new URL('../assets/default-icon.png', import.meta.url));
@@ -86,7 +86,7 @@ export async function fetchApp(config, appId, api = defaultApi) {
     return await api(config, `/apps/${appId}`);
   } catch (error) {
     if (error.status === 404) throw new CliError(`No app with id ${appId}. \`vondera apps\` lists yours.`, { code: 'NOT_FOUND' });
-    if (error.status === 403) throw new CliError(`App ${appId} belongs to another developer.`, { exitCode: EXIT.FORBIDDEN, code: 'FORBIDDEN' });
+    if (error.status === 403 && !FORBIDDEN_CODES.has(error.code)) throw new CliError(`App ${appId} belongs to another developer. If it is a team's app, switch with \`vondera account\`.`, { exitCode: EXIT.FORBIDDEN, code: 'FORBIDDEN' });
     throw error;
   }
 }

@@ -1,6 +1,7 @@
 export const HELP = `Vondera CLI: build, test and ship Vondera apps.
 
-Usage: vondera <command> [options]
+Usage: vondera                      A short menu for the folder you are in
+       vondera <command> [options]
        vondera <command> --help     Details, options and examples for one command
 
 Account
@@ -19,7 +20,7 @@ Apps
 
 Build
   init <folder>             Create a plugin for an existing or a new app
-  dev                       Tunnel a Test Flight store's traffic to your local plugin
+  dev                       Run your plugin and connect a Test Flight store to it
   trigger <event|endpoint>  Send a signed test delivery (orders.created, install, ...)
 
 App settings (vondera.app.json)
@@ -103,7 +104,7 @@ Removes the saved session from this computer. To end every session, use
 
 Shows the developer account and API the CLI is signed in to.
 
---json: { "name", "email", "api" }`,
+--json: { "name", "email", "api", "account" }; account is null on your own account`,
 
   account: `Usage: vondera account [use <id>]
 
@@ -152,7 +153,8 @@ Value: the JSON from \`export\`, or its base64. Only "refreshToken" is required.
   init: `Usage: vondera init <folder> [--app <id> | --create] [options]
 
 Creates a plugin server (Express + vondera-app-developer) with install,
-uninstall and signed-webhook routes, linked to an app:
+uninstall and signed-webhook routes and a page for the merchant's dashboard,
+linked to an app:
 
   --app <id>          Use an app you already have (checked against your account)
   --create            Create a new app (--name, --category, --icon)
@@ -177,9 +179,11 @@ Examples
   dev: `Usage: vondera dev [--app <id>] [--store <id>] [--port <n>] [--tunnel-url <url>]
        vondera dev --clear
 
-Starts a Cloudflare tunnel to your local plugin and routes one Test Flight
-store's installs, webhooks and fulfillment to it. Requests are logged as they
-arrive. Ctrl-C points the store back at your app's own endpoints.
+Starts your plugin (the \`dev\` script in package.json, unless something already
+listens on the port) and a Cloudflare tunnel to it, then routes one Test Flight
+store's installs, webhooks, fulfillment and dashboard page to it. Requests are
+logged as they arrive. Ctrl-C stops everything and points the store back at your
+app's own endpoints.
 
 Options
 ${APP_OPTION}
@@ -188,7 +192,8 @@ ${APP_OPTION}
   --tunnel-url <url>  Use your own public https tunnel instead of cloudflared
   --clear             Only restore the store (if dev was killed before cleanup)
 
-Requires cloudflared (macOS: brew install cloudflared) unless --tunnel-url is set.
+The tunnel needs cloudflared. If it is not installed, vondera offers to download
+Cloudflare's official build and checks it before use.
 
 Examples
   vondera dev

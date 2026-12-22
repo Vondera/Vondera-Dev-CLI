@@ -17,7 +17,7 @@ const TIMEOUT_MS = 8000;
 
 const timedFetch = (fetchImpl) => (url, init = {}) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
 
-function portOpen(port, timeoutMs = 1000) {
+export function portOpen(port, timeoutMs = 1000) {
   return new Promise((resolve) => {
     const socket = net.connect({ host: '127.0.0.1', port });
     const done = (open) => { socket.destroy(); resolve(open); };
@@ -27,7 +27,7 @@ function portOpen(port, timeoutMs = 1000) {
   });
 }
 
-function hasCommand(name, env = process.env) {
+export function hasCommand(name, env = process.env) {
   const exts = process.platform === 'win32' ? (env.PATHEXT || '.EXE;.CMD').split(';') : [''];
   return (env.PATH || '').split(path.delimiter).filter(Boolean).some((dir) =>
     exts.some((ext) => {
@@ -197,11 +197,11 @@ export async function runDoctor(config, {
   } else {
     const envFile = path.join(pluginDir, '.env');
     if (!fs.existsSync(envFile)) {
-      add('plugin_env', 'fail', 'No .env file', 'Run `cp .env.example .env`, then add the client secret from the portal (your app → Credentials)');
+      add('plugin_env', 'fail', 'No .env file', 'Run `cp .env.example .env`, then add the client secret from the portal (your app → Credentials; on a team, ask the owner)');
     } else {
       const values = parseEnv(fs.readFileSync(envFile, 'utf8'));
       const missing = ['VONDERA_CLIENT_ID', 'VONDERA_CLIENT_SECRET'].filter((key) => !values[key]);
-      if (missing.length) add('plugin_env', 'fail', `.env has no value for ${missing.join(' and ')}`, 'Fill them in from the developer portal (your app → Credentials)');
+      if (missing.length) add('plugin_env', 'fail', `.env has no value for ${missing.join(' and ')}`, 'Fill them in from the developer portal (your app → Credentials; on a team, ask the owner)');
       else add('plugin_env', 'ok', '.env has the client id and secret');
     }
 
@@ -215,10 +215,10 @@ export async function runDoctor(config, {
 
     const port = Number(project.data.dev_port || 3000);
     if (await probePort(port)) add('plugin_port', 'ok', `Your plugin is listening on port ${port}`);
-    else add('plugin_port', 'warn', `Nothing is listening on port ${port}`, `Start your plugin (\`npm run dev\`), or use --port <n> if it listens elsewhere`);
+    else add('plugin_port', 'ok', `Nothing is listening on port ${port}; \`vondera dev\` starts your plugin there`);
 
     if (commandExists('cloudflared')) add('cloudflared', 'ok', 'cloudflared is on your PATH');
-    else add('cloudflared', 'warn', 'cloudflared is not on your PATH (`vondera dev` needs it unless you pass --tunnel-url)', 'Run `brew install cloudflared`, or use `vondera dev --tunnel-url <https url>`');
+    else add('cloudflared', 'ok', 'cloudflared is not on your PATH; `vondera dev` offers to download it the first time');
   }
 
   // Theme folder

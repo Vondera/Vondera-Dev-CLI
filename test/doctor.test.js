@@ -149,9 +149,9 @@ describe('doctor', () => {
     assert.match(bad.plugin_env.detail, /VONDERA_CLIENT_SECRET/);
     assert.doesNotMatch(bad.plugin_env.detail, /VONDERA_CLIENT_ID/);
     assert.equal(bad.plugin_package.status, 'fail');
-    assert.equal(bad.plugin_port.status, 'warn');
-    assert.equal(bad.cloudflared.status, 'warn');
-    assert.match(bad.cloudflared.fix, /--tunnel-url/);
+    // Neither is a problem: `vondera dev` starts the plugin and offers to download cloudflared.
+    assert.match(bad.plugin_port.detail, /vondera dev/);
+    assert.match(bad.cloudflared.detail, /download/);
 
     fs.rmSync(path.join(dir, '.env'));
     assert.match(byId(await run()).plugin_env.fix, /cp \.env\.example \.env/);

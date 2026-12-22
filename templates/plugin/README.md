@@ -7,14 +7,14 @@ A Vondera app created with `vondera init`.
 ```bash
 npm install
 cp .env.example .env    # add your client id and secret from the developer portal
-npm run dev             # http://localhost:3000, restarts on save
+vondera dev             # starts the app and connects your Test Flight store to it
 ```
 
-In another terminal, connect a Test Flight store to your machine:
+The app restarts when you save. To run it without a store: `npm run dev`
+(http://localhost:3000).
 
-```bash
-vondera dev
-```
+Then open your app from the dashboard of your Test Flight store (Apps → your
+app) to see your page.
 
 ## Routes
 
@@ -23,7 +23,12 @@ vondera dev
 | `POST /install` | the app is installed or reauthorized, or a merchant updates its setup form |
 | `POST /uninstall` | the app is uninstalled |
 | `POST /webhooks/vondera` | a subscribed event happens (signed with your client secret) |
+| `GET /app` | a merchant opens your app in the dashboard: `public/app/index.html` |
+| `GET`, `PUT /api/page` | (your own page calls it, with the session Vondera gave it) |
 | `GET /health` | (for your hosting) |
+
+The page uses the [UI kit](https://developers.vondera.app/docs/reference/ui-kit): it
+looks like the dashboard, in light and dark mode, in English and Arabic.
 
 Set your app's endpoints in the portal (or in `vondera.app.json` and
 `vondera app push`) to these paths on your production domain, for example

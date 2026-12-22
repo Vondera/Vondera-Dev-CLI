@@ -1,12 +1,20 @@
 import { CliError, getIdToken } from './auth.js';
 
+// Chosen once per run: `vondera account use` in another terminal must not move a running `vondera dev`,
+// whose cleanup has to reach the account it started on.
+const accounts = new WeakMap();
+function accountFor(config, credentials) {
+  if (!accounts.has(config)) accounts.set(config, config.account || credentials.accountId);
+  return accounts.get(config);
+}
+
 /**
  * Calls the developer API (`/api/developers/...`) as the logged-in developer.
  * @returns {Promise<any>} the envelope's `data`
  */
 export async function api(config, apiPath, { method = 'GET', body, fetchImpl = fetch } = {}) {
   const credentials = await getIdToken(config, { fetchImpl });
-  const account = config.account || credentials.accountId;
+  const account = accountFor(config, credentials);
   const response = await fetchImpl(`${credentials.apiUrl}${apiPath}`, {
     method,
     headers: {

@@ -1,12 +1,15 @@
 import { api as defaultApi } from './api.js';
+import { startApp } from './app-process.js';
 import { CliError } from './auth.js';
 import { startLoggingProxy } from './proxy.js';
-import { startCloudflared, waitForTunnel } from './tunnel.js';
+import { ensureCloudflared, startCloudflared, waitForTunnel } from './tunnel.js';
 
 const defaultDeps = {
   api: defaultApi,
   startProxy: startLoggingProxy,
   startTunnel: startCloudflared,
+  ensureCloudflared,
+  startApp,
   waitForTunnel,
 };
 
@@ -43,13 +46,27 @@ export async function clearDev(config, { appId, storeId, log = console.log }, de
 }
 
 /**
- * `vondera dev`: tunnel → logging proxy → plugin on localhost, and route the
- * app's install on one Test Flight store to the tunnel until stopped.
- * @returns {Promise<{url: string, stop: () => Promise<void>}>}
+ * `vondera dev`: start the plugin (unless it already runs), tunnel → logging proxy → plugin on
+ * localhost, and route the app's install on one Test Flight store to the tunnel until stopped.
+ * `ended` resolves when the plugin stopped by itself and the store is restored.
+ * @returns {Promise<{url: string, stop: () => Promise<void>, ended: Promise<void>}>}
  */
-export async function dev(config, { appId, storeId, port = 3000, tunnelUrl, log = console.log }, deps = defaultDeps) {
+export async function dev(config, { dir, appId, storeId, port = 3000, tunnelUrl, log = console.log }, deps = defaultDeps) {
   const app = await pickApp(config, appId, deps);
   const store = await pickStore(config, storeId, deps);
+  // Asked for before the plugin's own output fills the terminal.
+  const command = tunnelUrl ? null : await deps.ensureCloudflared(config, { log });
+  // Ready before the store is routed: Vondera calls /install right then.
+  const plugin = await deps.startApp({ dir, port, log });
+  try {
+    return await connect(config, { app, store, port, tunnelUrl, command, plugin, log }, deps);
+  } catch (error) {
+    plugin?.stop();
+    throw error;
+  }
+}
+
+async function connect(config, { app, store, port, tunnelUrl, command, plugin, log }, deps) {
 
   let proxy = null;
   let tunnel;
@@ -59,7 +76,7 @@ export async function dev(config, { appId, storeId, port = 3000, tunnelUrl, log 
     proxy = await deps.startProxy({ targetPort: port, log });
     log('Starting a Cloudflare tunnel…');
     try {
-      tunnel = await deps.startTunnel(proxy.port);
+      tunnel = await deps.startTunnel(proxy.port, { command });
       await deps.waitForTunnel(tunnel.url);
     } catch (error) {
       tunnel?.stop();
@@ -93,9 +110,13 @@ export async function dev(config, { appId, storeId, port = 3000, tunnelUrl, log 
       } finally {
         tunnel.stop();
         proxy?.close();
+        plugin?.stop();
       }
     })();
     return stopping;
   };
-  return { url: tunnel.url, stop };
+  const ended = plugin
+    ? plugin.exited.then(() => { if (!stopping) log('\nYour app stopped.'); return stop(); })
+    : new Promise(() => {});
+  return { url: tunnel.url, stop, ended };
 }

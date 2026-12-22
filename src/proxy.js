@@ -32,7 +32,9 @@ export async function startLoggingProxy({ targetPort, log = console.log }) {
 
     const line = (status, note = '') => {
       const what = describe(req, bodyStart);
-      log(`${time()}  ${req.method} ${req.url}${what ? `  ${what}` : ''}  ${status}  ${Date.now() - started}ms${note}`);
+      // The dashboard session in a page's address signs its holder in: never print it.
+      const url = req.url.replace(/(vondera_session=)[^&]+/, '$1…');
+      log(`${time()}  ${req.method} ${url}${what ? `  ${what}` : ''}  ${status}  ${Date.now() - started}ms${note}`);
     };
 
     const upstream = http.request(

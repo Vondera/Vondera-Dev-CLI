@@ -1,5 +1,5 @@
 import express from 'express';
-import { VonderaClient, vonderaWebhookAuth } from 'vondera-app-developer';
+import { VonderaClient, vonderaUiSession, vonderaWebhookAuth } from 'vondera-app-developer';
 import { installs } from './installs.js';
 
 const { VONDERA_CLIENT_ID, VONDERA_CLIENT_SECRET, VONDERA_APP_ID, PORT = '3000' } = process.env;
@@ -21,13 +21,36 @@ export function storeClient(storeId) {
   if (!install) throw new Error(`App is not installed on store ${storeId}`);
   return vondera.forStore(install.access_token, {
     refreshToken: install.refresh_token,
-    onTokens: (tokens) => installs.save(storeId, { ...install, ...tokens }),
+    onTokens: (tokens) => installs.save(storeId, { ...installs.get(storeId), ...tokens }),
   });
 }
 
 const app = express();
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// Your page inside the merchant's dashboard: public/app/index.html, opened by Vondera at /app.
+app.use('/app', express.static('public/app'));
+
+// What that page asks your server for. The session says which store it is for: never take a store id from the browser.
+const page = express.Router();
+page.use(vonderaUiSession(VONDERA_CLIENT_SECRET), express.json());
+page.get('/', async (req, res) => {
+  const { storeId } = req.vonderaSession;
+  const install = installs.get(storeId);
+  if (!install) return res.status(404).json({ message: 'The app is not installed on this store' });
+  // The plan the merchant pays you for. Needs no permission, so it works in a new app.
+  const plan = await storeClient(storeId).billing.getEntitlement();
+  return res.json({ plan: plan.status, greeting: install.greeting ?? '' });
+});
+page.put('/', (req, res) => {
+  const { storeId } = req.vonderaSession;
+  const install = installs.get(storeId);
+  if (!install) return res.status(404).json({ message: 'The app is not installed on this store' });
+  installs.save(storeId, { ...install, greeting: String(req.body?.greeting ?? '').slice(0, 200) });
+  return res.json({ success: true });
+});
+app.use('/api/page', page);
 
 // Lifecycle calls (install, update, setup form changes) are signed like webhooks.
 // The signature is checked first; the token is then only trusted after it works
@@ -55,7 +78,8 @@ app.post('/install', express.raw({ type: 'application/json' }), vonderaWebhookAu
       setup_data: setup_data || previous.setup_data || {},
     });
     console.log(`[lifecycle] ${action} on ${store_id}`);
-    return res.json({ success: true });
+    // Tells Vondera the app has a page of its own, and where.
+    return res.json({ success: true, has_ui: true, ui_path: '/app' });
   } catch (error) {
     console.error(`[lifecycle] rejected ${action} for ${store_id}:`, error.message);
     return res.status(401).json({ success: false, error: 'Token was not accepted by Vondera' });
@@ -94,5 +118,5 @@ app.post(
 
 app.listen(Number(PORT), () => {
   console.log(`Plugin listening on http://localhost:${PORT}`);
-  console.log('Run `vondera dev` in another terminal to connect a Test Flight store.');
+  if (!process.env.VONDERA_DEV) console.log('Run `vondera dev` in another terminal to connect a Test Flight store.');
 });

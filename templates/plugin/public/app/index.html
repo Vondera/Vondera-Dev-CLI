@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{NAME}}</title>
+  <!-- Looks like the dashboard and follows its theme and language: https://developers.vondera.app/docs/reference/ui-kit -->
+  <link rel="stylesheet" href="https://developers.vondera.app/design/v2/vondera-app-ui.css">
+  <script src="https://developers.vondera.app/design/v2/vondera-app-ui.js" data-locales="en ar"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body class="vd-app">
+  <main class="vd-page vd-stack">
+    <header class="vd-page-header">
+      <div>
+        <h1>{{NAME}}</h1>
+        <p data-t="intro"></p>
+      </div>
+    </header>
+
+    <p id="problem" class="vd-banner vd-banner--critical" role="alert" hidden></p>
+
+    <section class="vd-card">
+      <div class="vd-card__header"><h2 data-t="plan"></h2></div>
+      <div class="vd-card__body"><span id="plan" class="vd-badge">…</span></div>
+    </section>
+
+    <form id="settings" class="vd-card">
+      <div class="vd-card__header"><h2 data-t="settings"></h2></div>
+      <div class="vd-card__body vd-field">
+        <label class="vd-label" for="greeting" data-t="greeting"></label>
+        <input class="vd-input" id="greeting" name="greeting" maxlength="200" aria-describedby="greeting-help" disabled>
+        <span class="vd-help" id="greeting-help" data-t="greetingHelp"></span>
+      </div>
+      <div class="vd-card__footer"><button class="vd-btn vd-btn--primary" id="save" data-t="save" disabled></button></div>
+    </form>
+  </main>
+</body>
+</html>

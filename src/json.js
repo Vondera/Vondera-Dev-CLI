@@ -1,4 +1,5 @@
 import { readCredentials } from './auth.js';
+import { teamAccount } from './commands.js';
 import { readProject } from './project.js';
 
 /** Commands that only read: with --json their log lines are dropped; write commands log to stderr. */
@@ -31,7 +32,7 @@ export function shapeReport(report) {
 const appIdOf = (flags) => flags.app || readProject().data.app_id || null;
 
 const SHAPES = {
-  whoami: (me, { config }) => ({ name: me?.name ?? null, email: me?.email ?? null, api: readCredentials(config)?.apiUrl ?? null }),
+  whoami: (me, { config }) => ({ name: me?.name ?? null, email: me?.email ?? null, api: readCredentials(config)?.apiUrl ?? null, account: teamAccount(config)?.id ?? null }),
   account: (list) => ({ accounts: list }),
   doctor: (report) => report, // { ok, checks: [{ id, status, detail, fix }] }
   apps: (list) => ({ apps: list }),

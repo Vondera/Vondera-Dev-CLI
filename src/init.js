@@ -97,13 +97,12 @@ export async function init(config, dir, flags = {}, {
   log('Next:');
   log(`  cd ${path.relative(cwd, target) || '.'}`);
   log('  npm install');
-  log('  cp .env.example .env      # add the client secret from the portal (your app → Credentials)');
+  log('  cp .env.example .env      # add the client secret from the portal (your app → Credentials; on a team, ask the owner)');
   if (!app) log('  vondera app pull --app <id>   # link the folder to an app (`vondera apps` lists them)');
   if (linked?.created || (app && !app.install_endpoint)) {
     log('  # set settings.endpoints in vondera.app.json to https://<your-domain>/install, /uninstall');
     log('  # and webhooks to /webhooks/vondera, then: vondera app push');
   }
-  log('  npm run dev               # then, in another terminal:');
-  log('  vondera dev');
+  log('  vondera dev               # starts the app and connects your test store to it');
   return { target, app: app || null, created: Boolean(linked?.created) };
 }

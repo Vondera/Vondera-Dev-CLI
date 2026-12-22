@@ -137,8 +137,8 @@ is rendered by Vondera: write clear labels and help text only.
 ## Test loop
 
 1. `npm install`, copy `.env.example` to `.env`, add the client secret from the portal (app, Credentials).
-2. `npm run dev` (Node 22+, restarts on save), and in a second terminal `vondera dev` to connect the Test Flight
-   store to localhost. Requests print in that terminal.
+2. `vondera dev` runs the app (Node 22+, restarts on save) and connects the Test Flight store to it. Requests print
+   there. The dashboard page is `public/app`; its server side is `/api/page` in `src/server.js`.
 3. `vondera trigger --list` shows every test delivery; `vondera trigger orders.created` (or `install`, `uninstall`,
    `form_update`) sends a signed one to your server. Fix, repeat. `vondera app diff` before the developer pushes.
 

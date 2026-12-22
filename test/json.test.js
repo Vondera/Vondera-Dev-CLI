@@ -73,7 +73,7 @@ describe('--json envelope', () => {
   it('whoami and app list use the same shapes as their human twins', async () => {
     reply = (req) => (req.url.endsWith('/profile') ? [200, { data: { name: 'Dana', email: 'dana@example.com', secret: 'x' } }] : [200, { data: [] }]);
     const env = { VONDERA_CREDENTIALS: JSON.stringify(session()) };
-    assert.deepEqual((await cli(['whoami', '--json'], { env })).json(), { name: 'Dana', email: 'dana@example.com', api: apiUrl });
+    assert.deepEqual((await cli(['whoami', '--json'], { env })).json(), { name: 'Dana', email: 'dana@example.com', api: apiUrl, account: null });
     assert.deepEqual((await cli(['app', 'list', '--json'], { env })).json(), { apps: [] });
   });
 
