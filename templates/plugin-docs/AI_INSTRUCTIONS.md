@@ -100,12 +100,17 @@ Pick the surface first. **Embedded app UI** (the `has_ui` page, shown in the das
 follows Vondera's style. **Storefront extensions** follow the merchant's theme, never Vondera's. The **setup form**
 is rendered by Vondera: write clear labels and help text only.
 
-- **Starter kit:** `<link rel="stylesheet" href="https://developers.vondera.app/design/vondera-app-ui.css">`, then
-  `class="vd-app"` and `dir` on `<body>`. Classes: `vd-page`, `vd-page-header`, `vd-card` (`__header`, `__body`,
-  `__footer`), `vd-btn` (`--primary --secondary --outline --ghost --critical --sm`), `vd-field`, `vd-label`,
-  `vd-input`, `vd-select`, `vd-textarea`, `vd-help`, `vd-error`, `vd-badge`, `vd-banner`, `vd-table-wrap`,
-  `vd-table`, `vd-empty`, `vd-skeleton`, `vd-spinner`, `vd-modal`, `vd-num`. Tokens as JSON:
-  `/design/vondera-app-tokens.json`. Never use this CSS in storefront extensions.
+- **UI kit:** in `<head>` add `<link rel="stylesheet" href="https://developers.vondera.app/design/v2/vondera-app-ui.css">`
+  and `<script src="https://developers.vondera.app/design/v2/vondera-app-ui.js"></script>`, then `class="vd-app"` on
+  `<body>`. The script follows the dashboard's theme, language and direction by itself; add `data-locales="en"` to it
+  when the page is English only. Use the `vd-*` classes on native elements (`vd-page`, `vd-card`, `vd-btn`, `vd-field`,
+  `vd-table`, `vd-badge`, `vd-banner`, `vd-tabs`, `vd-dialog`, ...) and the `--vd-*` colors in your own CSS, never fixed
+  colors. Every part with its markup: https://developers.vondera.app/docs/reference/ui-kit.md. Never use this CSS in
+  storefront extensions.
+- **Dashboard actions:** `Vondera.toast(message, "success")`, `await Vondera.confirm({ title, message, confirmLabel, destructive })`,
+  `await Vondera.navigate("order", id)`, `Vondera.autoResize()`, `await Vondera.pay(chargeId)`. With a bundler, import them
+  from `vondera-app-developer/browser` (1.19.0 or later) and call `followDashboard()` once. `navigate` answers `false` in
+  the mobile app: keep a fallback. Never use `alert()` or `window.confirm()`.
 - **Color:** violet `#5900FF` only for the one primary action per view; no own brand color on primary buttons, no
   full-page gradients. Status colors keep their meaning (green success, yellow pending, pink error or destructive,
   blue info). Never rely on color alone: add a label or icon.
