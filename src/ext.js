@@ -9,7 +9,9 @@ import { confirm, readProject, requireAppId, table, writeProject } from './proje
  * Extensions are declared in vondera.app.json:
  *   "extensions": [{ "name", "type": "block"|"embed", "target": "home"|"pdp"|"all",
  *                    "slot"?, "source": "extensions/banner.liquid", "metafield_namespaces"?,
- *                    "replaces"? (e.g. ["quantity_offers"] on a pdp_buybox_after embed), "id"? }]
+ *                    "replaces"? (e.g. ["quantity_offers"] on a pdp_buybox_after embed),
+ *                    "runtime"? ("frame": the script runs isolated in its own frame, as every new script does),
+ *                    "connect"? (servers the script may call or load code from, up to 5 https addresses), "id"? }]
  * `id` is filled in by `vondera ext push` the first time it creates the extension.
  */
 function context(flags, cwd) {
@@ -44,6 +46,8 @@ function payload(entry, source) {
     metafield_namespaces: entry.metafield_namespaces || [],
     // Only when declared: leaving it out keeps the value already on Vondera.
     ...(Array.isArray(entry.replaces) ? { replaces: entry.replaces } : {}),
+    ...(entry.runtime ? { runtime: entry.runtime } : {}),
+    ...(Array.isArray(entry.connect) ? { connect: entry.connect } : {}),
   };
 }
 
@@ -70,6 +74,23 @@ export async function list(config, flags, { log = console.log, api = defaultApi,
   return extensions;
 }
 
+const fileName = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/** A working block with a script, declared in vondera.app.json. Nothing is sent to Vondera. */
+export function create(flags, name, { log = console.log, cwd } = {}) {
+  const project = readProject(cwd);
+  const declared = project.data.extensions || [];
+  if (declared.some((e) => e.name === name)) throw new CliError(`"${name}" is already in vondera.app.json.`);
+  const source = `extensions/${fileName(name) || `extension-${declared.length + 1}`}.liquid`;
+  const file = path.resolve(project.dir, source);
+  if (fs.existsSync(file)) throw new CliError(`${source} already exists.`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.copyFileSync(new URL('../templates/extension.liquid', import.meta.url), file);
+  project.data.extensions = [...declared, { name, type: 'block', target: 'all', source }];
+  writeProject(project);
+  log(`  ✓ ${source}\nSee it on your Test Flight stores while you edit: vondera ext dev "${name}"`);
+}
+
 /** Writes each live (non-retired) extension's draft source to extensions/ and declares it. */
 export async function pull(config, flags, { log = console.log, api = defaultApi, cwd } = {}) {
   const { project, appId, declared } = context(flags, cwd);
@@ -80,7 +101,7 @@ export async function pull(config, flags, { log = console.log, api = defaultApi,
   for (const e of remote.filter((r) => !r.retired)) {
     const existing = declared.find((d) => d.id === e.id || d.name === e.name);
     const source = existing?.source ||
-      `extensions/${e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || e.id}.liquid`;
+      `extensions/${fileName(e.name) || e.id}.liquid`;
     fs.writeFileSync(path.resolve(project.dir, source), e.source || '');
     const entry = {
       id: e.id,
@@ -91,6 +112,8 @@ export async function pull(config, flags, { log = console.log, api = defaultApi,
       source,
       metafield_namespaces: e.metafield_namespaces || [],
       ...(e.replaces?.length ? { replaces: e.replaces } : {}),
+      ...(e.runtime === 'frame' ? { runtime: e.runtime } : {}),
+      ...(e.connect?.length ? { connect: e.connect } : {}),
     };
     if (existing) Object.assign(existing, entry);
     else declared.push(entry);
@@ -113,14 +136,16 @@ export async function check(config, appId, project, entry, { log = console.log, 
   const outFile = path.join(outDir, `preview-${entry.name.replace(/[^\w-]+/g, '_')}.html`);
   fs.writeFileSync(outFile, `<!doctype html><meta charset="utf-8"><style>${preview?.css || ''}</style>\n${preview?.html || ''}\n`);
 
-  if (validation?.javascriptStripped) log('  ! <script> and inline JavaScript are stripped from extensions.');
+  const warnings = (validation?.script?.checks || []).filter((c) => c.refusedForNew)
+    .map((c) => `The script ${c.label}. Only an extension that already did this can still save it.`);
+  for (const w of warnings) log(`  ! ${w}`);
   if (problems.length) {
     log(`  ✗ ${entry.name}: ${problems.length} problem(s)`);
     for (const p of problems) log(`    - ${p}`);
   } else {
     log(`  ✓ ${entry.name} is valid. Preview: ${outFile}`);
   }
-  return { ok: validation?.valid !== false && problems.length === 0, outFile, problems, javascriptStripped: Boolean(validation?.javascriptStripped) };
+  return { ok: validation?.valid !== false && problems.length === 0, outFile, problems, warnings, javascriptStripped: Boolean(validation?.javascriptStripped) };
 }
 
 export async function validate(config, flags, name, opts = {}) {
@@ -130,7 +155,7 @@ export async function validate(config, flags, name, opts = {}) {
   let ok = true;
   for (const entry of targets) {
     const result = await check(config, appId, project, entry, opts);
-    opts.collect?.push({ name: entry.name, ok: result.ok, problems: result.problems, javascript_stripped: result.javascriptStripped });
+    opts.collect?.push({ name: entry.name, ok: result.ok, problems: result.problems, warnings: result.warnings, javascript_stripped: result.javascriptStripped });
     ok = result.ok && ok;
   }
   if (!ok) process.exitCode = EXIT.CHECK_FAILED;

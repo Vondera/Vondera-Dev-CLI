@@ -99,6 +99,16 @@ describe('app settings sync', () => {
 });
 
 describe('extensions', () => {
+  it('new writes a block with a script, declares it and never overwrites', () => {
+    writeProject({ app_id: 'a1', extensions: [] });
+    ext.create({}, 'Coupon code', { cwd: dir, log: () => {} });
+    assert.match(fs.readFileSync(path.join(dir, 'extensions/coupon-code.liquid'), 'utf8'), /{% javascript %}/);
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'vondera.app.json'), 'utf8'));
+    assert.deepEqual(saved.extensions, [{ name: 'Coupon code', type: 'block', target: 'all', source: 'extensions/coupon-code.liquid' }]);
+    assert.throws(() => ext.create({}, 'Coupon code', { cwd: dir }), /already in vondera\.app\.json/);
+    assert.throws(() => ext.create({}, 'coupon-code', { cwd: dir }), /already exists/);
+  });
+
   it('push creates new drafts, updates existing ones and records ids', async () => {
     fs.mkdirSync(path.join(dir, 'extensions'));
     fs.writeFileSync(path.join(dir, 'extensions/a.liquid'), '<div>a</div>');
@@ -106,7 +116,7 @@ describe('extensions', () => {
     writeProject({
       app_id: 'a1',
       extensions: [
-        { name: 'A', type: 'block', target: 'pdp', source: 'extensions/a.liquid' },
+        { name: 'A', type: 'block', target: 'pdp', source: 'extensions/a.liquid', runtime: 'frame', connect: ['https://x.io'] },
         { name: 'B', type: 'embed', target: 'all', slot: 'body_end', source: 'extensions/b.liquid' },
       ],
     });
@@ -119,6 +129,7 @@ describe('extensions', () => {
 
     assert.equal(calls[1].method, 'PUT');
     assert.equal(calls[1].body.source, '<div>a</div>');
+    assert.deepEqual([calls[1].body.runtime, calls[1].body.connect], ['frame', ['https://x.io']]);
     assert.deepEqual(calls[2].body, {
       type: 'embed', target: 'all', slot: 'body_end', name: 'B', source: '<div>b</div>', metafield_namespaces: [],
     });
@@ -143,13 +154,17 @@ describe('extensions', () => {
     writeProject({ app_id: 'a1', extensions: [{ name: 'A', type: 'block', target: 'pdp', source: 'a.liquid' }] });
     const lines = [];
     const { api } = fakeApi({
-      'POST /apps/a1/extensions/validate': { valid: true, javascriptStripped: false },
+      'POST /apps/a1/extensions/validate': {
+        valid: true,
+        script: { checks: [{ type: 'cookies', label: 'uses cookies', refusedForNew: true }, { type: 'network', label: 'contacts a server', refusedForNew: false }], hosts: [] },
+      },
       'POST /apps/a1/extensions/preview': { html: '<div>a</div>', css: 'div{}', errors: [], violations: [{ type: 'iframe', label: 'iframes are not allowed' }] },
     });
     const ok = await ext.validate(config, {}, 'A', { api, cwd: dir, log: (l) => lines.push(l) });
     process.exitCode = 0;
     assert.equal(ok, false);
     assert.ok(lines.some((l) => l.includes('iframes are not allowed')));
+    assert.deepEqual(lines.filter((l) => l.startsWith('  ! ')), ['  ! The script uses cookies. Only an extension that already did this can still save it.']);
     assert.match(fs.readFileSync(path.join(dir, '.vondera/preview-A.html'), 'utf8'), /<style>div\{\}<\/style>/);
   });
 });

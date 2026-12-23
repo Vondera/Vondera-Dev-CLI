@@ -1,0 +1,35 @@
+<div class="cc" data-code="{{ section.settings.code | escape }}">
+  <p class="cc__text">{{ section.settings.text | escape }}</p>
+  <button class="cc__button" type="button" data-copied="{{ section.settings.copied | escape }}">{{ section.settings.code | escape }}</button>
+</div>
+
+{% stylesheet %}
+.cc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border: 1px solid currentColor; border-radius: 12px; }
+.cc__text { margin: 0; }
+.cc__button { min-height: 44px; padding: 0 16px; border: 1px dashed currentColor; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+{% endstylesheet %}
+
+{% javascript %}
+// Runs in its own frame: only this block is in `document`, and window.Vondera is the way to the store.
+// What it can do: "Storefront JavaScript" in the Vondera developer docs.
+var root = document.querySelector('.cc');
+var button = root.querySelector('.cc__button');
+button.addEventListener('click', function () {
+  Vondera.copy(root.dataset.code).then(function () {
+    button.textContent = button.dataset.copied;
+    setTimeout(function () { button.textContent = root.dataset.code; }, 2000);
+  });
+});
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Coupon code",
+  "settings": [
+    { "id": "text", "type": "text", "label": "Text", "default": "Tap the code to copy it" },
+    { "id": "code", "type": "text", "label": "Coupon code", "default": "WELCOME10" },
+    { "id": "copied", "type": "text", "label": "Text after copying", "default": "Copied" }
+  ],
+  "presets": [{ "name": "Coupon code" }]
+}
+{% endschema %}

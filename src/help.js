@@ -29,6 +29,7 @@ App settings (vondera.app.json)
   app push                  Upload changed settings
 
 Storefront extensions
+  ext new <name>            Start a block with a script in extensions/
   ext list                  Extensions on Vondera and their review status
   ext pull                  Save every extension's source to extensions/
   ext validate [name]       Validate and render a preview to .vondera/
@@ -261,6 +262,7 @@ Examples
 
 Storefront extensions declared under "extensions" in vondera.app.json.
 
+  new <name>          Write a working block with a script to extensions/ and declare it
   list                Extensions on Vondera with review status and versions
   pull                Save every extension's source to extensions/ and declare it
   validate [name]     Validate and render .vondera/preview-<name>.html
@@ -274,14 +276,19 @@ ${APP_OPTION}
   --no-push           With dev: validate and preview only
   -y, --yes           With retire: do not ask
 
+A script runs in its own frame. List the servers it calls or loads code from in the extension's entry:
+  "connect": ["https://api.example.com"]
+
 Examples
+  vondera ext new "Coupon code"
   vondera ext pull
   vondera ext dev "Size chart"
   vondera ext submit "Size chart"
 
 --json
+  ext new       { "ok": true }
   ext list      { "extensions": [{ id, name, type, target, reviewStatus, draftVersion, liveVersion, … }] }
-  ext validate  { "ok", "extensions": [{ "name", "ok", "problems": [text], "javascript_stripped" }] }
+  ext validate  { "ok", "extensions": [{ "name", "ok", "problems": [text], "warnings": [text], "javascript_stripped" }] }
                 (exit 5 when something is invalid)
   ext dev is not available with --json. retire needs --yes.`,
 

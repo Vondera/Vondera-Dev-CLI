@@ -171,6 +171,10 @@ async function dispatch({ collect } = {}) {
     case 'ext': {
       const extFlags = { ...flags, push: !flags['no-push'] };
       if (sub === 'list') return ext.list(config, flags);
+      if (sub === 'new') {
+        if (!arg) throw new CliError('Usage: vondera ext new <name>');
+        return ext.create(flags, arg);
+      }
       if (sub === 'pull') return ext.pull(config, flags);
       if (sub === 'validate') return ext.validate(config, flags, arg, { collect });
       if (sub === 'push') return ext.push(config, flags, arg);

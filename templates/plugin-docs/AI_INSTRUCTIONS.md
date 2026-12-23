@@ -126,11 +126,11 @@ is rendered by Vondera: write clear labels and help text only.
 - **Accessibility (WCAG 2.1 AA):** contrast 4.5:1 (3:1 for large text and UI borders), everything reachable by
   keyboard with a visible focus ring, visible labels (a placeholder is not a label), `aria-label` on icon-only
   buttons, alt text on images, respect `prefers-reduced-motion`. Never use the Vondera logo or imply Vondera made it.
-- **Storefront extensions:** inherit the theme (`font: inherit`, `color: inherit` or `currentColor`) and expose
-  colors as section settings with defaults. Prefix every CSS class with the app's own prefix
-  (`.acme-reviews__title`). Responsive from 320px, RTL-safe, images lazy-loaded and sized. No JavaScript, no
-  web-font imports, no `!important`, no Vondera branding, nothing fixed or overlaid that covers the buy button.
-  `vondera ext validate` checks pages and slots.
+- **Storefront extensions:** inherit the theme (`font: inherit`, `color: inherit` or `currentColor`), with colors as
+  section settings with defaults. Prefix every CSS class (`.acme-reviews__title`). Responsive from 320px, RTL-safe,
+  images lazy-loaded and sized. No web-font imports, `!important` or Vondera branding; never cover the buy button.
+  A script goes in `{% javascript %}` and runs in its own frame, with `window.Vondera` for the product, cart and popups:
+  https://developers.vondera.app/docs/reference/storefront-javascript.md. `vondera ext new` starts one, `validate` checks.
 - **Listing:** icon 512x512 PNG, square and unrounded, readable at 48px, no text. 3-6 screenshots at 1600x1000 of
   the real UI, no device frames. The first description line says what the app does; list real features and all fees.
 

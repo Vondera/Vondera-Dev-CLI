@@ -143,6 +143,7 @@ On a published app, pushed changes stay pending until you submit an update for r
 
 | Command | What it does |
 |---|---|
+| `vondera ext new <name>` | Writes a working block with a script to `extensions/` and declares it in `vondera.app.json`. |
 | `vondera ext list` | Extensions on Vondera with their review status and draft/live versions. |
 | `vondera ext pull` | Saves every extension's source to `extensions/` and declares it in `vondera.app.json`. |
 | `vondera ext validate [name]` | Validates and renders a preview to `.vondera/preview-<name>.html`. |
@@ -150,6 +151,10 @@ On a published app, pushed changes stay pending until you submit an update for r
 | `vondera ext dev <name>` | Watches the source file and validates, previews and updates the draft on every save (`--no-push` to only validate). |
 | `vondera ext submit <name>` | Submits the draft for review. |
 | `vondera ext retire <name>` | Stops it rendering on every store (asks first). |
+
+A script runs in its own isolated frame and reaches the store through `window.Vondera`. It can only call
+the servers listed in its entry, for example `"connect": ["https://api.example.com"]` (up to 5, `https` only).
+See [Storefront JavaScript](https://developers.vondera.app/docs/reference/storefront-javascript).
 
 An embed in the `pdp_buybox_after` slot that shows its own quantity breaks can add
 `"replaces": ["quantity_offers"]` to its entry in `vondera.app.json`. Vondera then
@@ -326,7 +331,7 @@ In CI (or an agent's environment) set `VONDERA_CREDENTIALS` to that value. While
 | `stats` | `{ "app_id": id\|null, "totalInstalls", "activeInstalls", "lifetimeInstalls", "totalUninstalls", "churnRate", "totalRevenue", "totalViews", "conversionRate" }` |
 | `reviews` | `{ "app_id", "items": [{ "rating", "storeName", "comment", "createdAt", "edited" }], "currentPage", "totalPages", "totalItems" }` |
 | `ext list` | `{ "extensions": [{ id, name, type, target, reviewStatus, draftVersion, liveVersion, … }] }` |
-| `ext validate` | `{ "ok", "extensions": [{ "name", "ok", "problems": [text], "javascript_stripped" }] }` |
+| `ext validate` | `{ "ok", "extensions": [{ "name", "ok", "problems": [text], "warnings": [text], "javascript_stripped" }] }` |
 | `release status` | `{ "app", "pending_fields": [name], "checklist": { completedSteps, totalSteps, readyForPublish, steps: [{ field, message, completed, optional }] }, "requests": [{ id, request_type, requested_version, status, … }] }` |
 | `release publish`, `update`, `submit` | `{ "request": { id, request_type, requested_version, status, … } }` |
 | `theme check` | `{ "ok", "errors": [Finding], "warnings": [Finding], "hints": [Finding], "stats": { files, bytes } }` where `Finding` is `{ "file": path\|null, "line": number\|null, "message", … }`. Printed whether the check passed or not. |
