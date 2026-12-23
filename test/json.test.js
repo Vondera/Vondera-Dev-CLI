@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { getIdToken, readCredentials, saveCredentials } from '../src/auth.js';
 import { authExport, logout } from '../src/commands.js';
 import { loadConfig } from '../src/config.js';
+import { portOpen } from '../src/doctor.js';
 import { classify, CliError, EXIT, UsageError } from '../src/errors.js';
 import { shapeReport } from '../src/json.js';
 
@@ -306,4 +307,34 @@ describe('developer teams', () => {
     save({ accountId: 'own' });
     assert.equal(JSON.parse((await cli(['auth', 'export'])).stdout).accountId, 'own');
   });
+});
+
+describe('closing the terminal during `vondera dev`', { skip: process.platform === 'win32' }, () => {
+  for (const signal of ['SIGHUP', 'SIGTERM']) {
+    it(`${signal}: stops the app and restores the store`, async () => {
+      reply = () => [200, { data: { installation_id: 'i1' } }];
+      const probe = http.createServer().listen(0, '127.0.0.1');
+      await new Promise((resolve) => probe.once('listening', resolve));
+      const { port } = probe.address();
+      await new Promise((resolve) => probe.close(resolve));
+      fs.mkdirSync(path.join(home, 'node_modules'));
+      fs.writeFileSync(path.join(home, 'package.json'), JSON.stringify({ scripts: { dev: 'node server.js' } }));
+      fs.writeFileSync(path.join(home, 'server.js'), "require('http').createServer((q, r) => r.end()).listen(process.env.PORT)");
+      const child = spawn(process.execPath, [BIN, 'dev', '--app', 'a1', '--store', 's1', '--port', String(port), '--tunnel-url', 'https://tunnel.test'], {
+        cwd: home,
+        env: { PATH: process.env.PATH, VONDERA_CONFIG_DIR: path.join(home, 'config'), VONDERA_CREDENTIALS: JSON.stringify(session()) },
+      });
+      const closed = new Promise((resolve) => child.once('exit', resolve));
+      let out = '';
+      await new Promise((resolve) => { child.stdout.on('data', (c) => { out += c; if (out.includes('now reach your machine')) resolve(); }); void closed.then(resolve); });
+      assert.match(out, /now reach your machine/);
+      assert.equal(await portOpen(port), true);
+      child.stdout.destroy(); // as when the window is gone
+      child.kill(signal);
+      await closed;
+      for (let i = 0; i < 40 && await portOpen(port); i++) await new Promise((r) => setTimeout(r, 50));
+      assert.equal(await portOpen(port), false);
+      assert.equal(JSON.parse(seen.at(-1).body).dev_url, '');
+    });
+  }
 });

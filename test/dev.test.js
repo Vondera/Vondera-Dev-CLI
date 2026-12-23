@@ -244,18 +244,29 @@ describe('running the plugin', () => {
     const dir = project("setTimeout(() => require('http').createServer((q, r) => r.end(process.env.VONDERA_DEV)).listen(process.env.PORT, '127.0.0.1'), 300)");
     const app = await startApp({ dir, port, ...quiet });
     assert.equal(await (await fetch(`http://127.0.0.1:${port}`)).text(), '1');
-    assert.equal(await startApp({ dir, port, ...quiet }), null, 'already running: starts nothing');
+    const said = [];
+    assert.equal(await startApp({ dir, port, log: (l) => said.push(l) }), null, 'already running: starts nothing');
+    assert.match(said[0], /already in use/);
     app.stop();
     await app.exited;
     for (let i = 0; i < 20 && await portOpen(port); i++) await new Promise((r) => setTimeout(r, 50));
     assert.equal(await portOpen(port), false);
   });
 
+  it('finds a plugin that listens on IPv6 only', async (t) => {
+    const server = http.createServer((_q, r) => r.end('six'));
+    try { await new Promise((ok, no) => { server.once('error', no); server.listen(0, '::1', ok); }); } catch { return t.skip('no IPv6 here'); }
+    assert.equal(await portOpen(server.address().port), true);
+    server.close();
+  });
+
   it('says what is wrong before anything is connected', async () => {
     const port = await freePort();
     const start = (dir, extra) => startApp({ dir, port, ...quiet, ...extra });
-    await assert.rejects(start(project('', { modules: false, files: { 'pnpm-lock.yaml': '' } })), /pnpm install/);
-    await assert.rejects(start(project('', { files: { '.env.example': '' } })), /no \.env file/);
+    const said = [];
+    await assert.rejects(start(project('process.exit(1)', { modules: false, files: { '.env.example': '' } }), { log: (l) => said.push(l) }), /stopped before it was ready/);
+    assert.match(said.join('\n'), /npm install[^]*no \.env file/);
+    await assert.rejects(startApp({ dir: project('', { files: { 'pnpm-lock.yaml': '' } }), port, ...quiet }, { env: { PATH: '/nowhere' } }), /Could not run pnpm/);
     await assert.rejects(start(project('process.exit(1)')), /stopped before it was ready/);
     await assert.rejects(start(project('setInterval(() => {}, 1000)'), { timeoutMs: 600 }), /did not listen on port/);
   });

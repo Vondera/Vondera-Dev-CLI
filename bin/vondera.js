@@ -87,6 +87,11 @@ async function runDev() {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  // The terminal was closed: nothing can be printed any more, and that must not stop the cleanup.
+  process.on('SIGHUP', () => {
+    for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+    void shutdown();
+  });
   session = await dev(config, options);
   // Nothing else keeps Node running with --tunnel-url, and the store must be restored on Ctrl-C.
   setInterval(() => {}, 2 ** 30);
@@ -213,6 +218,7 @@ setJson(wantsJson);
 try {
   await main();
 } catch (error) {
+  if (error?.code === 'ABORT_ERR') process.exit(130); // Ctrl-C or Ctrl-D at a question
   const failure = classify(error);
   if (wantsJson) {
     printJson(errorDocument(failure, error));

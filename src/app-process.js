@@ -13,15 +13,20 @@ const LOCKFILES = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': '
  */
 export async function startApp({ dir, port, log = console.log, timeoutMs = 60_000 }, { spawnImpl = spawn, isOpen = portOpen, env = process.env } = {}) {
   // The marker: a `dev` script that itself runs `vondera dev` would start the two forever.
-  if (!dir || env.VONDERA_DEV || await isOpen(port)) return null;
+  if (!dir || env.VONDERA_DEV) return null;
+  if (await isOpen(port)) {
+    log(`Port ${port} is already in use: connecting to what runs there. If that is not this app, stop it or pass --port <n>.`);
+    return null;
+  }
   let script;
   try { script = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts?.dev; } catch { return null; }
   if (!script) return null;
 
   const has = (name) => fs.existsSync(path.join(dir, name));
   const manager = Object.entries(LOCKFILES).find(([file]) => has(file))?.[1] || 'npm';
-  if (!has('node_modules') && !has('.pnp.cjs')) throw new CliError(`Your app's packages are not installed. Run \`${manager} install\` in ${dir}, then try again.`);
-  if (has('.env.example') && !has('.env')) throw new CliError('There is no .env file. Run `cp .env.example .env` and add the client secret from the portal (your app → Credentials; on a team, ask the owner), then try again.');
+  // Hints, not errors: a workspace keeps its packages in a parent folder, and settings can come from elsewhere.
+  if (!has('node_modules') && !has('.pnp.cjs')) log(`No packages are installed here. If your app does not start, run \`${manager} install\` in ${dir}.`);
+  if (has('.env.example') && !has('.env')) log('There is no .env file. If your app needs one, run `cp .env.example .env` and add the client secret from the portal (your app → Credentials; on a team, ask the owner).');
 
   log(`Starting your app: ${manager} run dev`);
   const windows = process.platform === 'win32';
@@ -34,10 +39,11 @@ export async function startApp({ dir, port, log = console.log, timeoutMs = 60_00
     shell: windows,
   });
   let running = true;
+  let spawnError;
   const exited = new Promise((resolve) => {
     const end = () => { running = false; resolve(); };
     child.once('exit', end);
-    child.once('error', end);
+    child.once('error', (error) => { spawnError = error; end(); });
   });
   const stop = () => {
     if (!child.pid) return;
@@ -54,7 +60,8 @@ export async function startApp({ dir, port, log = console.log, timeoutMs = 60_00
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   stop();
+  if (spawnError) throw new CliError(`Could not run ${manager}: ${spawnError.message}`);
   throw new CliError(running
-    ? `Your app did not listen on port ${port} within ${timeoutMs / 1000} seconds. If it uses another port, pass --port <n> or set "dev_port" in vondera.app.json.`
+    ? `Your app did not listen on port ${port} within ${timeoutMs / 1000} seconds. If it crashed, its own message is above. If it uses another port, pass --port <n> or set "dev_port" in vondera.app.json.`
     : 'Your app stopped before it was ready. Its own message is above.');
 }

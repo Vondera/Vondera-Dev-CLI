@@ -19,7 +19,7 @@ const timedFetch = (fetchImpl) => (url, init = {}) => fetchImpl(url, { ...init, 
 
 export function portOpen(port, timeoutMs = 1000) {
   return new Promise((resolve) => {
-    const socket = net.connect({ host: '127.0.0.1', port });
+    const socket = net.connect({ host: 'localhost', port });
     const done = (open) => { socket.destroy(); resolve(open); };
     socket.setTimeout(timeoutMs, () => done(false));
     socket.once('connect', () => done(true));

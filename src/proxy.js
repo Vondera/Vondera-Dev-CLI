@@ -39,7 +39,7 @@ export async function startLoggingProxy({ targetPort, log = console.log }) {
 
     const upstream = http.request(
       {
-        host: '127.0.0.1',
+        host: 'localhost', // IPv4 or IPv6, whichever the plugin listens on
         port: targetPort,
         method: req.method,
         path: req.url,
