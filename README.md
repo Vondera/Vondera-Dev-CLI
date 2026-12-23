@@ -117,7 +117,7 @@ developer portal.
 | Command | What it does |
 |---|---|
 | `vondera init <folder>` | Creates a plugin server (Express + [`vondera-app-developer`](https://www.npmjs.com/package/vondera-app-developer)) for an existing app (`--app <id>`), a new one (`--create`), or one you pick in the terminal. A linked folder gets the app's settings, its client id in `.env.example`, and your Test Flight store if you have one. It also writes `AI_INSTRUCTIONS.md` (with `AGENTS.md` and `CLAUDE.md` pointing to it) for AI assistants: the rules for this plugin, what Vondera sends, tokens, scopes and what never to run. They are never uploaded. |
-| `vondera dev` | Starts a Cloudflare tunnel to your local plugin and routes your Test Flight store to it until you stop. |
+| `vondera dev` | Starts your app and a Cloudflare tunnel to it, and routes your Test Flight store there until you stop. |
 | `vondera dev --clear` | Points the store back at your app's endpoints, if `dev` was killed before it could clean up. |
 | `vondera trigger <name>` | Sends a signed test delivery: an event (`orders.created`, `products.updated`, …) or a lifecycle endpoint (`install`, `uninstall`, `form_update`, `fulfill`). `--list` shows them all. |
 

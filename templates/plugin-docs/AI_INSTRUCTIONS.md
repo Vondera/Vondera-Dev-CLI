@@ -9,7 +9,7 @@ server on the `vondera-app-developer` SDK. Read this whole file before you chang
    submit` or `vondera ext retire` unless the developer asks.** They change the live app, send it to review or stop
    an extension rendering on every store.
 2. **Safe to run:** `npm run dev`, `vondera dev`, `vondera trigger`, `vondera app diff`, `vondera ext validate`.
-   `vondera dev` only routes the developer's own Test Flight store to this machine until you stop it.
+   `vondera dev` starts the app and routes only the developer's own Test Flight store to it until you stop it.
 3. **Never commit `.env`** (it holds the client secret). Never print, log or hard-code the client secret or any store
    token. `.gitignore` already excludes `.env`, `data/` and `.vondera/`; keep it that way. Commit `vondera.app.json`.
 4. **Some things only the developer can do in the developer portal:** reveal or rotate credentials, request

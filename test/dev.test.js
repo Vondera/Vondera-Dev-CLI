@@ -263,9 +263,14 @@ describe('running the plugin', () => {
   it('says what is wrong before anything is connected', async () => {
     const port = await freePort();
     const start = (dir, extra) => startApp({ dir, port, ...quiet, ...extra });
-    const said = [];
-    await assert.rejects(start(project('process.exit(1)', { modules: false, files: { '.env.example': '' } }), { log: (l) => said.push(l) }), /stopped before it was ready/);
-    assert.match(said.join('\n'), /npm install[^]*no \.env file/);
+    await assert.rejects(start(project('', { modules: false, files: { 'pnpm-lock.yaml': '' } })), /pnpm install/);
+    await assert.rejects(start(project('', { files: { '.env.example': '' } })), /no \.env file/);
+    await assert.rejects(start(project('process.exit(1)', { files: { '.env.example': '', '.env.local': '' } })), /stopped before it was ready/);
+    const workspace = project('');
+    const member = path.join(workspace, 'apps', 'mine');
+    fs.mkdirSync(member, { recursive: true });
+    fs.writeFileSync(path.join(member, 'package.json'), JSON.stringify({ scripts: { dev: 'node -e "process.exit(1)"' } }));
+    await assert.rejects(start(member), /stopped before it was ready/);
     await assert.rejects(startApp({ dir: project('', { files: { 'pnpm-lock.yaml': '' } }), port, ...quiet }, { env: { PATH: '/nowhere' } }), /Could not run pnpm/);
     await assert.rejects(start(project('process.exit(1)')), /stopped before it was ready/);
     await assert.rejects(start(project('setInterval(() => {}, 1000)'), { timeoutMs: 600 }), /did not listen on port/);

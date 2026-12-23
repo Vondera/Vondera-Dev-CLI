@@ -6,6 +6,13 @@ import { portOpen } from './doctor.js';
 
 const LOCKFILES = { 'pnpm-lock.yaml': 'pnpm', 'yarn.lock': 'yarn', 'bun.lock': 'bun', 'bun.lockb': 'bun' };
 
+/** In `dir`, or in a parent folder when it is part of a workspace. */
+function packagesInstalled(dir) {
+  if (['node_modules', '.pnp.cjs'].some((name) => fs.existsSync(path.join(dir, name)))) return true;
+  const parent = path.dirname(path.resolve(dir));
+  return parent !== path.resolve(dir) && packagesInstalled(parent);
+}
+
 /**
  * Runs the project's own `dev` script and waits until it listens on `port`.
  * Answers null, and starts nothing, when something already listens there or the project has no `dev` script.
@@ -24,9 +31,9 @@ export async function startApp({ dir, port, log = console.log, timeoutMs = 60_00
 
   const has = (name) => fs.existsSync(path.join(dir, name));
   const manager = Object.entries(LOCKFILES).find(([file]) => has(file))?.[1] || 'npm';
-  // Hints, not errors: a workspace keeps its packages in a parent folder, and settings can come from elsewhere.
-  if (!has('node_modules') && !has('.pnp.cjs')) log(`No packages are installed here. If your app does not start, run \`${manager} install\` in ${dir}.`);
-  if (has('.env.example') && !has('.env')) log('There is no .env file. If your app needs one, run `cp .env.example .env` and add the client secret from the portal (your app → Credentials; on a team, ask the owner).');
+  // Said before starting: a dev script that restarts on save stays alive after a crash, so we would wait for nothing.
+  if (!packagesInstalled(dir)) throw new CliError(`Your app's packages are not installed. Run \`${manager} install\` in ${dir}, then try again.`);
+  if (has('.env.example') && !fs.readdirSync(dir).some((name) => name.startsWith('.env') && name !== '.env.example')) throw new CliError('There is no .env file. Run `cp .env.example .env` and add the client secret from the portal (your app → Credentials; on a team, ask the owner), then try again.');
 
   log(`Starting your app: ${manager} run dev`);
   const windows = process.platform === 'win32';
