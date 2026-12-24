@@ -34,10 +34,10 @@ before you change anything, and follow it over what you know about Shopify.
   link_to_vendor within handle handleize money money_with_currency money_without_currency
   money_without_trailing_zeros t time_tag color_darken color_lighten color_modify color_to_hex color_to_rgb
   font_face font_modify font_url format_address format_code default_errors payment_button payment_terms
-  payment_type_svg_tag placeholder_svg_tag model_viewer_tag video_tag structured_data json url_param_escape
+  payment_type_svg_tag placeholder_svg_tag model_viewer_tag video_tag media_tag structured_data json url_param_escape
   customer_logout_link customer_register_link`, plus every standard Liquid filter.
 - **Not supported yet** (they output their input unchanged): `pluralize highlight sort_by img_tag product_img_url
-  collection_img_url article_img_url media_tag external_video_tag metafield_tag weight_with_unit color_mix
+  collection_img_url article_img_url external_video_tag metafield_tag weight_with_unit color_mix
   color_saturate color_desaturate color_contrast hex_to_rgba md5 sha1 hmac_sha1 link_to_tag link_to_type
   url_for_type url_for_vendor default_pagination inline_asset_content camelize avatar login_button preload_tag
   highlight_active_tag item_count_for_variant line_items_for`.
@@ -68,6 +68,11 @@ before you change anything, and follow it over what you know about Shopify.
   **Add every new locale key to both `locales/en.default.json` and `locales/ar.json`.**
 - Settings must have sensible defaults, so a new store with no products, collections or images still looks
   finished. Guard against blanks (`{% if section.settings.image != blank %}`) and show placeholders.
+- 3D models: a product with a `.glb` model has one more `product.media` entry after its photos, `media_type`
+  `"model"`, whose `preview_image` is the first photo. Render it with `model_viewer_tag` or `media_tag` (arguments
+  become `<model-viewer>` attributes: `auto_rotate: true`, `camera_controls: false`). The `model` setting type
+  holds a model link. Vondera loads the viewer script on pages that show a model; don't add your own, and leave
+  models out of HTML fetched later (quick view, section rendering), which doesn't get it.
 
 ## What Vondera adds to your pages (don't rebuild it)
 
