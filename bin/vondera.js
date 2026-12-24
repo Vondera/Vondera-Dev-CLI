@@ -20,6 +20,7 @@ import * as release from '../src/release.js';
 import * as sync from '../src/sync.js';
 import * as theme from '../src/theme.js';
 import { trigger } from '../src/trigger.js';
+import { updateNotice } from '../src/update.js';
 
 const { version } = createRequire(import.meta.url)('../package.json');
 
@@ -109,6 +110,11 @@ async function main() {
   }
   flags = parsed.values;
   [command, sub, arg] = parsed.positionals;
+  // First, because `dev` runs until stopped. Only for a person at a terminal: scripts, CI and --json never see or wait for it.
+  if (process.stderr.isTTY && !flags.json && !process.env.CI) {
+    const notice = await updateNotice(config, version);
+    if (notice) console.error(`${notice}\n`);
+  }
   if (flags.version) return flags.json ? printJson({ version }) : console.log(version);
   if (command === 'help') return console.log(helpFor(sub));
   if (!command && !flags.help && terminalPrompt.interactive() && process.stdout.isTTY) {

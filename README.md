@@ -39,6 +39,8 @@ vondera --help            # all commands
 vondera dev --help        # one command: options and examples
 ```
 
+**Updates.** When a newer version is out, the CLI says so before running your command; run the install command again to get it. It asks GitHub at most once a day and sends nothing about you or your apps. Scripts, CI and `--json` never see the message.
+
 To work on the CLI itself, clone the repo and run `npm link` in it.
 
 ### Quick start
